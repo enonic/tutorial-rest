@@ -14,7 +14,7 @@
     "@enonic-types/lib-export": "^8.1.4",
     "@enonic-types/lib-grid": "^8.0.2",
     "@enonic-types/lib-i18n": "^8.0.4",
-    "@enonic-types/lib-io": "^8.0.2",
+    "@enonic-types/lib-io": "^8.1.4",
     "@enonic-types/lib-mail": "^8.0.2",
     "@enonic-types/lib-node": "^8.0.2",
     "@enonic-types/lib-portal": "^8.1.4",
