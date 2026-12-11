@@ -1,0 +1,36 @@
+= Building a REST API
+include::.variables.adoc[]
+:toc: right
+
+This step-by-step tutorial shows how to build a REST API on Enonic XP. Starting from an empty app, you'll expose HTTP endpoints, route requests to them, and make the API available on a public URL.
+
+== Intro
+
+Enonic XP runs your server-side TypeScript in response to HTTP requests. A function that handles a request is called an HTTP function, and the same request and response model applies wherever XP serves it: as a standalone API, on a site, in a webapp, or in the admin console.
+
+In this tutorial, you'll build an API for managing notes. Along the way you will:
+
+* Create an app and declare an API in it
+* Handle requests with HTTP functions, and read the request and build the response
+* Route several URLs and HTTP methods to the right function with the Router library
+* Validate input and answer with meaningful status codes
+* Control who can call the API
+* Mount the same API on the different XP web services
+* Expose the API on a public URL with a vhost
+
+The API has no user interface. Each chapter ends with requests you can run from a terminal.
+
+NOTE: A REST API maps URLs and HTTP methods to operations. If your clients would rather ask for exactly the fields they need in one request, the {graphql-tutorial}[GraphQL API tutorial] builds the same kind of API with GraphQL instead.
+
+NOTE: Throughout this tutorial, "XP" refers to "Enonic XP", the platform behind Enonic.
+
+[#prerequisites]
+== Prerequisites
+
+No prior Enonic experience is required. Basic familiarity with HTTP and TypeScript or JavaScript is helpful.
+
+To follow this tutorial you will need:
+
+* A terminal with `curl`
+* Your favorite text or code editor
+* https://nodejs.org/[Node.js] with `npm` if you want to install the Enonic CLI via `npm` (other installers are also available)

@@ -1,0 +1,5 @@
+kind: "Application"
+title: "REST tutorial"
+description: "A REST API built on Enonic XP"
+vendorName: "Acme Inc"
+vendorUrl: "https://example.com"
