@@ -1,0 +1,191 @@
+= Creating your first API
+include::.variables.adoc[]
+:toc: right
+
+In this chapter, you'll declare an API in your app and write the function that answers its requests. This requires the running app from <<setup#,Setting up the developer environment>>.
+
+== Universal APIs
+
+A _universal API_ is an HTTP API that an app declares with a descriptor file and implements with a TypeScript file next to it. The descriptor states where the API is mounted and who may call it.
+
+XP serves HTTP requests through a few _services_, each with its own start of the URL. The `/api` service is the one for APIs that stand on their own. Mounted there, the API gets a URL built from the app name and the API name:
+
+[source,text]
+----
+/api/<app-name>:<api-name>
+----
+
+It's called universal because the same API can also be mounted in other places, which you'll do in the <<mounting#,final chapter>>.
+
+=== Naming the API
+
+The API name becomes part of every URL, and clients depend on it, so a published name never changes. Name the API after what it offers within the app, in lowercase with hyphens between words. In this tutorial, the app holds one API, called `notes`.
+
+When an API later has to change in a way that breaks existing clients, the new version gets a name of its own with the major version at the end, `notes-v2`, and is served next to the original. An API without a version in its name counts as version 1. <<mounting#versions,Mounting the API>> shows what adding a version involves.
+
+=== Task: Declare the API
+
+. *Create the descriptor* - The folder and the file are both named after the API. Create the file below with the following content:
++
+.src/main/resources/apis/notes/notes.yaml
+[source,yaml]
+----
+include::../src/main/resources/apis/notes/notes.yaml[]
+----
++
+`kind` tells XP that the file describes an API, and `title` and `description` are shown where APIs are listed. `mount` lists where XP serves the API. An API is mounted nowhere by default, and `web` mounts it on the `/api` service. `allow` lists who may call the API, and is required. The role `system.everyone` includes callers who aren't logged in.
+
+The descriptor alone doesn't answer any requests. For that, the API needs an implementation.
+
+== HTTP functions
+
+An _HTTP function_ handles the requests for one HTTP method. The implementation file exports one function per method it supports, each named after the method in uppercase: `GET`, `POST`, `PUT`, `DELETE`, and so on. XP calls the function with a request object, and the function returns a response object.
+
+=== Task: Add an HTTP function
+
+. *Create the implementation* - Create the file below, next to the descriptor, with the following content:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/api/hello.ts[]
+----
++
+When the body is an object and the content type is JSON, XP serializes the object for you.
+
+. *Call the API* - Wait for dev mode to print `BUILD SUCCESSFUL`, then run this in your third terminal:
++
+[source,shell,{subs}]
+----
+curl {api-url}
+----
++
+The API answers:
++
+[source,json]
+----
+{"message":"Hello from the notes API"}
+----
+
+TIP: In dev mode, {xp-url}/api[{xp-url}/api^] lists every API mounted on the `/api` service, including yours.
+
+== The request object
+
+The request object describes the incoming request. These are the properties you'll use in this tutorial:
+
+[%header,cols="1,3"]
+|===
+|Property |Content
+|`method` |The HTTP method, such as `GET`
+|`path` |The path of the request, without a trailing slash
+|`params` |Query and form parameters. Each value is a string, or an array of strings when the parameter is repeated
+|`headers` |The request headers, as an object
+|`getHeader(name)` |A function that returns one header, whatever the case of its name
+|`body` |The request body as a string
+|===
+
+The {code-docs}/web/request-response[HTTP functions reference] lists the rest.
+
+=== Task: Inspect the request
+
+. *Return the request* - Replace the content of the implementation with the following:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/api/request.ts[]
+----
+
+. *Vary the request* - Call the API with a longer path, a query parameter, and a header of your own:
++
+[source,shell,{subs}]
+----
+curl "{api-url}/some/path?debug=true" -H "X-Tutorial: yes"
+----
++
+The response shows what the function received, here formatted for readability:
++
+[source,json]
+----
+{
+  "method": "GET",
+  "path": "/api/com.example.tutorial.rest:notes/some/path",
+  "params": {
+    "debug": "true"
+  },
+  "headers": {
+    "Accept": "*/*",
+    "Host": "localhost:8080",
+    "User-Agent": "curl/8.7.1",
+    "X-Tutorial": "yes"
+  }
+}
+----
+
+Every request below the API's URL reaches the same function, whatever comes after the API name. Deciding what `/some/path` means is up to your code, and is the topic of the next chapter.
+
+== The response object
+
+An HTTP function returns a response object. All of its properties are optional:
+
+[%header,cols="1,3,2"]
+|===
+|Property |Content |Default
+|`status` |The HTTP status code |`200`
+|`contentType` |The content type of the body |`text/plain; charset=utf-8`
+|`headers` |Response headers, as an object |None
+|`body` |A string, or an object to serialize as JSON |Empty
+|===
+
+=== Task: Shape the response
+
+. *Set the properties explicitly* - Replace the content of the implementation with the following:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/api/response.ts[]
+----
+
+. *Inspect the response* - The `-i` option makes `curl` print the status line and the headers:
++
+[source,shell,{subs}]
+----
+curl -i {api-url}
+----
++
+[source,text]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: no-store
+Content-Length: 38
+
+{"message":"Hello from the notes API"}
+----
++
+XP adds a few headers of its own, such as `Date`. They are left out of the output shown in this tutorial.
+
+. *Call a method without a function* - The implementation only exports `GET`. Send a `POST` request:
++
+[source,shell,{subs}]
+----
+curl -i -X POST {api-url}
+----
++
+XP answers on your behalf:
++
+[source,text]
+----
+HTTP/1.1 405 Method Not Allowed
+Content-Type: application/json;charset=utf-8
+Content-Length: 45
+
+{"status":405,"message":"Method Not Allowed"}
+----
+
+== Summary
+
+You've declared a universal API, answered a `GET` request with JSON, and seen what the request and response objects contain. Every request still ends up in the same function, whatever its path.
+
+Next, you'll <<routing#,route requests>> for different URLs and methods to their own functions.

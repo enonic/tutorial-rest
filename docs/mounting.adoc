@@ -1,0 +1,162 @@
+= Mounting the API
+include::.variables.adoc[]
+:toc: right
+
+In this final chapter, you'll make the same API available in a second place in XP, link to it from code without hard-coding its URL, and see how a new version of an API is added. This requires the notes API from <<configuration#,Configuring the API>>.
+
+== Where APIs can be mounted
+
+XP serves HTTP requests through four _services_, each with its own purpose and URL space. A universal API can be mounted on any of them:
+
+[%header,cols="1,3,3"]
+|===
+|Service |Purpose |How an API is mounted
+|`/api` |APIs that stand on their own |`web` listed under `mount` in the API descriptor
+|`/webapp` |An app's own web application |Listed in the webapp descriptor
+|`/site` |Websites managed in the CMS |Listed in the site descriptor
+|`/admin` |The admin console and its tools |Listed in the descriptor of an admin tool
+|===
+
+The `/api` mount is the one you've used so far. The other three are _contextual_ mounts: the API is served below the webapp, site, or tool that lists it, after a `+/_/+` segment in the URL. A contextual mount gives the API the context of its host. Mounted on a site, for example, the API knows which site and which content the request belongs to.
+
+The API's own code is the same wherever it's mounted. Only its URL and its context differ.
+
+=== Task: Mount the API in a webapp
+
+A webapp is the URL space an app gets below `/webapp/<app-name>`. Its descriptor lists the APIs to mount there.
+
+. *Create the webapp descriptor* - Create the file below with the following content:
++
+.src/main/resources/webapp/webapp.yaml
+[source,yaml]
+----
+include::../src/main/resources/webapp/webapp.yaml[]
+----
++
+An API from the same app is listed by its name. An API from another app is listed by its full name, `<app-name>:<api-name>`.
+
+. *Call the API on its second URL* - The webapp isn't mapped on `{public-host}`, so use `localhost`:
++
+[source,shell,{subs}]
+----
+curl {xp-url}/webapp/{app-name-full}/_/{app-name-full}:notes/1
+----
++
+[source,json]
+----
+{"id":"1","title":"Welcome","content":"This note was created when the app started.","createdAt":"2026-12-12T08:45:05.302Z","updatedAt":"2026-12-12T08:45:05.302Z"}
+----
+
+The API now answers in two places, with the same routes, filters, and access rules in both. The `/api` mount is still there, because the API descriptor still lists `web` under `mount`.
+
+== Linking to an API
+
+Code that refers to an API, to link to it or to tell a client where it is, shouldn't spell out the URL. The URL depends on where the API is mounted and on how the deployment exposes it. The `apiUrl()` function from the Portal library builds the URL for you, based on the context it's called in.
+
+=== Task: Generate the API URL
+
+To see `apiUrl()` at work, give the webapp a function of its own that tells clients where the notes API is.
+
+. *Stop dev mode* - Press kbd:[Ctrl+C] in the terminal where `enonic dev` is running.
+
+. *Include the Portal library* - In `build.gradle`, remove the `//` in front of this line:
++
+.build.gradle
+[source,groovy]
+----
+  include xplibs.portal
+----
++
+The Portal library is part of XP, and its type definitions are already installed.
+
+. *Start dev mode again* - Run `enonic dev` and wait for `BUILD SUCCESSFUL`.
+
+. *Create the webapp function* - A webapp's HTTP functions live in `webapp.ts`, next to its descriptor. Create the file below with the following content:
++
+.src/main/resources/webapp/webapp.ts
+[source,typescript]
+----
+include::../src/main/resources/webapp/webapp.ts[]
+----
++
+`app.name` is the name of the current app, so the app name isn't repeated in the code.
+
+. *Call the webapp* - Run:
++
+[source,shell,{subs}]
+----
+curl {xp-url}/webapp/{app-name-full}/
+----
++
+[source,json]
+----
+{"name":"Notes","notes":"/webapp/com.example.tutorial.rest/_/com.example.tutorial.rest:notes"}
+----
++
+Called from the webapp, `apiUrl()` returns the URL of the API as it's mounted in that webapp. Called from somewhere the API isn't mounted, it returns the `/api` URL.
+
+=== API URLs behind a vhost
+
+`apiUrl()` knows where an API is mounted inside XP, but not which public paths a deployment has chosen. When a vhost exposes an API on a path of its own, as the `api` mapping does with `/notes`, the vhost configuration can declare that location. `apiUrl()` then returns it for requests that arrive through that vhost:
+
+.com.enonic.xp.web.vhost.cfg
+[source,properties]
+----
+mapping.api.context.portal.apiBaseUrl.com.example.tutorial.rest\:notes = /notes
+----
+
+The colon in the API name is escaped with a backslash, because the file is a properties file. The value can also be a full URL, when the API is served from another hostname than the page that links to it.
+
+This is another vhost context value, like the one you added in the previous chapter, but one that XP reads itself. There is no need to add it to your sandbox: the notes API builds its `Location` header from the request path, and nothing behind the `api` mapping calls `apiUrl()`. It matters when a site or a webapp on one hostname links to an API that is exposed on another.
+
+[#versions]
+== Adding a new version
+
+Clients keep calling an API long after you'd like to change it. Additions that don't break them, such as a new optional field or a new route, go into the existing API. A breaking change gets a new API with the major version in its name, served side by side with the old one until its clients have moved.
+
+For the notes API, that means a second descriptor and implementation next to the first:
+
+[source,text]
+----
+src/main/resources/
+  apis/
+    notes/
+      notes.yaml
+      notes.ts
+    notes-v2/
+      notes-v2.yaml
+      notes-v2.ts
+  lib/
+    notes.ts
+----
+
+The two versions are separate APIs as far as XP is concerned:
+
+* Each has its own URL, such as `/api/{app-name-full}:notes-v2`.
+* Each has its own `allow` and `mount` settings, so a new version can be opened to a few users first.
+* Each is listed separately by the webapps and sites that mount it, and mapped separately by vhosts, for example to `{public-host}/v2/notes`.
+* The old version is retired by removing its folder.
+
+Code that both versions need, such as `lib/notes.ts`, is shared.
+
+A new version can also live in a different app. Because a webapp or site mounts an API from another app by its full name, the versions can then be developed and deployed separately.
+
+The naming convention used in this tutorial:
+
+* Lowercase letters, digits, and hyphens only.
+* The name describes what the API offers within the app, not the app itself.
+* A version is `-v` and the major number at the end of the name, such as `notes-v2`. There are no minor versions in names.
+* A name without a version counts as version 1, and a published name is never renamed or reused.
+
+== Summary
+
+You did it! 🎉 You've built a REST API on Enonic XP that routes requests, validates input, answers on a public URL, controls access, adapts to its deployment, and can be mounted wherever it's needed.
+
+== Where to go next
+
+The tutorial is complete. If you'd like to continue, these are good next steps:
+
+* *Test the API* - The {jest-tutorial}[Jest testing tutorial] shows how to test server-side code like `lib/notes.ts` without a running XP.
+* *Mount the API on a site* - The {siteframework-tutorial}[Enonic Site Framework tutorial] has a chapter on APIs that are mounted on a site and linked from its pages.
+* *Compare with GraphQL* - The {graphql-tutorial}[GraphQL API tutorial] builds a notes API with a schema instead of routes.
+* *Look up the details* - The {router-docs}[Router library] documentation and the {code-docs}/web/apis[universal API reference] cover what this tutorial left out.

@@ -1,0 +1,219 @@
+= Filters and headers
+include::.variables.adoc[]
+:toc: right
+
+In this chapter, you'll use router filters to add behavior to every route in one place: logging, cross-origin headers, and the access check. You'll also make notes cacheable. This requires the notes API from <<access#,Controlling access>>.
+
+== Router filters
+
+A _filter_ is a function the router runs before it looks for a route. It receives the request and a function called `next`, which continues with the remaining filters and then the route. A filter can:
+
+* Inspect or change the request before calling `next`
+* Inspect or change the response that `next` returns
+* Return a response of its own without calling `next`, which stops the request there
+
+Filters run in the order they are added, so each filter wraps the ones added after it.
+
+=== Task: Log requests with a filter
+
+. *Add the filter* - Add the following to the API implementation, below the line that creates the router:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/filters/notes.ts[tag=log]
+----
++
+The filter calls `next` first, so it can log the status of the response and the time it took. A response without a `status` is a `200`.
+
+. *Call the API* - Run a few requests:
++
+[source,shell,{subs}]
+----
+curl {public-url}
+curl {public-url}/1
+curl {public-url}/99
+----
+
+. *Read the log* - The sandbox log has a line for each request:
++
+[source,text]
+----
+INFO  com.example.tutorial.rest - (/apis/notes/notes.js) GET /notes -> 200 (3 ms)
+INFO  com.example.tutorial.rest - (/apis/notes/notes.js) GET /notes/1 -> 200 (0 ms)
+INFO  com.example.tutorial.rest - (/apis/notes/notes.js) GET /notes/99 -> 404 (1 ms)
+----
+
+== Cross-origin requests
+
+A web page served from one origin, such as `https://app.example.com`, may only call an API on another origin if the API allows it. This mechanism is called CORS (Cross-Origin Resource Sharing). The API allows it with response headers, and for requests that change data, the browser first asks for permission with an `OPTIONS` request called a _preflight_.
+
+XP doesn't add CORS headers for you, so an API that browsers call from other origins has to set them. `curl` doesn't enforce CORS, but it shows the headers a browser would look at.
+
+=== Task: Allow cross-origin requests
+
+. *Add the filter* - Add the following below the logging filter:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/filters/notes.ts[tag=cors]
+----
++
+For an `OPTIONS` request, the filter answers `204` itself, without calling `next`. For every other request, it adds the headers to whatever the route returns. `*` allows any origin. The next chapter makes the allowed origin configurable.
+
+. *Send a preflight request* - Run:
++
+[source,shell,{subs}]
+----
+curl -i -X OPTIONS {public-url} \
+  -H "Origin: https://app.example.com" \
+  -H "Access-Control-Request-Method: POST"
+----
++
+[source,text]
+----
+HTTP/1.1 204 No Content
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Origin: *
+----
+
+NOTE: This setup lets pages on other origins read notes, but not log in. Sending cookies across origins requires naming one specific origin and adding the `Access-Control-Allow-Credentials` header, and has security implications of its own.
+
+== Access check in one place
+
+In the previous chapter, you added the same check to three routes. A filter can make that decision once, for all current and future routes.
+
+=== Task: Move the access check into a filter
+
+. *Add the filter* - Add the following below the CORS filter:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/filters/notes.ts[tag=access]
+----
++
+Requests that only read pass through. Any other request without a logged-in user is stopped with `401`.
++
+The order of the filters matters. Because this filter is added after the CORS filter, its `401` response passes back through the CORS filter and gets the CORS headers, so a web page can read the error.
+
+. *Remove the checks from the routes* - Delete the `requireUser` function, and remove these four lines from the `POST`, `PUT`, and `DELETE` routes:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+  const denied = requireUser();
+  if (denied) {
+    return denied;
+  }
+----
+
+. *Verify that writing is still protected* - Run:
++
+[source,shell,{subs}]
+----
+curl -i -X DELETE {public-url}/1
+----
++
+[source,text]
+----
+HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Origin: *
+Content-Length: 59
+
+{"error":{"status":401,"message":"Log in to change notes"}}
+----
++
+With `-b cookies.txt` added, the same request deletes the note.
+
+== Caching
+
+Clients and proxies can reuse a response instead of asking again, if the API tells them how. Two headers do most of the work:
+
+* `Cache-Control` says who may store the response and for how long.
+* `ETag` identifies one version of a resource. A client that has a stored response sends its ETag back in the `If-None-Match` header. If the resource hasn't changed, the API answers `304 Not Modified` without a body, and the client uses what it has.
+
+=== Task: Make notes cacheable
+
+. *Add the headers* - Replace the `GET` route for a single note with the following:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/filters/notes.ts[tag=cache]
+----
++
+The ETag combines the note's ID with the time it was last updated, so it changes whenever the note does. The `Cache-Control` value lets the client store the note, but tells it to check with the API before each reuse.
+
+. *Read a note* - Run:
++
+[source,shell,{subs}]
+----
+curl -i {public-url}/1
+----
++
+[source,text]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Origin: *
+Cache-Control: private, max-age=0, must-revalidate
+ETag: "1-1797064780536"
+Content-Length: 162
+
+{"id":"1","title":"Welcome","content":"This note was created when the app started.","createdAt":"2026-12-12T08:39:40.536Z","updatedAt":"2026-12-12T08:39:40.536Z"}
+----
+
+. *Ask again with the ETag* - Copy the `ETag` value from your own response, including the quotes, into this command:
++
+[source,shell,{subs}]
+----
+curl -i {public-url}/1 -H 'If-None-Match: "1-1797064780536"'
+----
++
+The note hasn't changed, so the API answers without a body:
++
+[source,text]
+----
+HTTP/1.1 304 Not Modified
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Origin: *
+Cache-Control: private, max-age=0, must-revalidate
+ETag: "1-1797064780536"
+Content-Length: 0
+----
+
+. *Change the note and ask once more* - Update the note as a logged-in user, then repeat the previous command with the old ETag:
++
+[source,shell,{subs}]
+----
+curl -b cookies.txt -X PUT {public-url}/1 \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Welcome back"}'
+----
++
+The ETag no longer matches, so the API answers `200` with the new version of the note and a new ETag.
+
+== The complete file
+
+After this chapter, the API implementation looks like this:
+
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/filters/notes.ts[tags=**]
+----
+
+== Summary
+
+You've added logging, cross-origin headers, and a shared access check with router filters, without touching the logic of the individual routes, and made notes cacheable with an ETag. The allowed origin is still hard-coded to `*`.
+
+Next, you'll <<configuration#,make the API configurable>> per deployment.

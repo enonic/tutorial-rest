@@ -1,0 +1,232 @@
+= Routing requests
+include::.variables.adoc[]
+:toc: right
+
+In this chapter, you'll turn the single function into a notes API with separate routes for listing, creating, reading, and deleting notes. This requires the `notes` API from <<api#,Creating your first API>>.
+
+== Resources and routes
+
+A REST API exposes _resources_ at URLs and uses the HTTP method to say what to do with them. The notes API has two kinds of URL: the collection of notes, which is the API's own URL, and a single note, identified by its ID below that. The API name already says `notes`, so the paths don't repeat it.
+
+A _route_ is the combination of a method and a path. These are the routes you'll build in this chapter:
+
+[%header,cols="1,1,3"]
+|===
+|Method |Path |Operation
+|`GET` |`/` |List all notes
+|`POST` |`/` |Create a note
+|`GET` |`+/{id}+` |Read one note
+|`DELETE` |`+/{id}+` |Delete one note
+|===
+
+The paths are relative to the API's URL, so the note with ID `1` is at `/api/{app-name-full}:notes/1`.
+
+Matching the method and the path by hand gets tedious as an API grows. The {router-docs}[Router library] does it for you: you register a function for each route, and the router calls the right one.
+
+=== Task: Add the Router library
+
+. *Stop dev mode* - Press kbd:[Ctrl+C] in the terminal where `enonic dev` is running.
+
+. *Include the library* - In `build.gradle`, remove the `//` in front of this line:
++
+.build.gradle
+[source,groovy]
+----
+  include libs.router
+----
++
+The version of the library is set in `gradle/libs.versions.toml`.
+
+. *Install the type definitions* - From the project folder, run:
++
+[source,shell]
+----
+npm install --save-dev @enonic-types/lib-router
+----
+
+. *Map the import path* - In `src/main/resources/tsconfig.json`, add this line to `compilerOptions.paths`, above the `"/*"` entry:
++
+.src/main/resources/tsconfig.json
+[source,json]
+----
+      "/lib/router": ["../../../node_modules/@enonic-types/lib-router"],
+----
++
+The library is imported as `/lib/router` at runtime. This line tells TypeScript where to find the types for that path.
+
+. *Start dev mode again* - Run `enonic dev` and wait for `BUILD SUCCESSFUL`.
+
+== Storing the notes
+
+The routes need notes to work with. To keep the HTTP code free of storage details, the notes live in a module of their own, which the routes call through a handful of functions.
+
+=== Task: Store the notes
+
+. *Create the module* - Create the file below with the following content:
++
+.src/main/resources/lib/notes.ts
+[source,typescript]
+----
+include::../src/main/resources/lib/notes.ts[]
+----
++
+The module keeps the notes in memory and creates two sample notes when it loads. It also has an `update` function, which you'll use in the next chapter.
+
+NOTE: Because the notes live in memory, they are reset every time the app is rebuilt, which happens each time you save a file. The two sample notes are there so the API always has something to return. Storing data permanently is outside the scope of this tutorial.
+
+== The router
+
+A router holds a list of routes. Its `dispatch` function takes a request, finds the first route that matches the method and the path, and returns the response from that route's function.
+
+=== Task: Route the collection
+
+. *Create the routes* - Replace the content of the API implementation with the following:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/routing/notes.ts[tags=**;!single]
+----
++
+A few things to notice:
++
+* `newRouter()` creates the router, and `router.get()` and `router.post()` register a function for a method and a path.
+* The path `/?` matches the API's own URL, with or without a trailing slash.
+* The file exports a single function named `all` instead of one per method. XP calls `all` for every method that has no function of its own, and here it hands every request to the router.
+* XP delivers the request body as a string, so the `POST` route parses it. The type of `body` allows other content too, which is why the code says `as string`.
+* The import from the notes module already includes `get` and `remove`, which the next task uses.
+
+. *List the notes* - Run:
++
+[source,shell,{subs}]
+----
+curl {api-url}
+----
++
+The response holds the two sample notes, here formatted for readability:
++
+[source,json]
+----
+{
+  "notes": [
+    {
+      "id": "1",
+      "title": "Welcome",
+      "content": "This note was created when the app started.",
+      "createdAt": "2026-12-12T08:37:49.100Z",
+      "updatedAt": "2026-12-12T08:37:49.100Z"
+    },
+    {
+      "id": "2",
+      "title": "Groceries",
+      "content": "Milk, bread and coffee.",
+      "createdAt": "2026-12-12T08:37:49.100Z",
+      "updatedAt": "2026-12-12T08:37:49.100Z"
+    }
+  ]
+}
+----
+
+. *Create a note* - Send a note as JSON:
++
+[source,shell,{subs}]
+----
+curl -X POST {api-url} \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Call mom","content":"Sunday at six"}'
+----
++
+The API answers with the new note, which got the ID `3`:
++
+[source,json]
+----
+{"id":"3","title":"Call mom","content":"Sunday at six","createdAt":"2026-12-12T08:37:49.137Z","updatedAt":"2026-12-12T08:37:49.137Z"}
+----
++
+IMPORTANT: Always send the `Content-Type: application/json` header with a JSON body. Without it, `curl` declares the body as form data, and XP then delivers it as `params` and leaves `body` empty.
+
+=== Task: Route a single note
+
+A path can contain _path parameters_: named placeholders in curly brackets that match one segment of the path. The router collects their values in `req.pathParams`.
+
+. *Add the routes* - Add the following to the implementation, above the `all` function:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/routing/notes.ts[tag=single]
+----
+
+. *Read a note* - Run:
++
+[source,shell,{subs}]
+----
+curl {api-url}/1
+----
++
+[source,json]
+----
+{"id":"1","title":"Welcome","content":"This note was created when the app started.","createdAt":"2026-12-12T08:37:49.100Z","updatedAt":"2026-12-12T08:37:49.100Z"}
+----
+
+. *Delete a note* - Run:
++
+[source,shell,{subs}]
+----
+curl -i -X DELETE {api-url}/2
+----
++
+The status `204 No Content` tells the client that the request succeeded and that there is nothing to return:
++
+[source,text]
+----
+HTTP/1.1 204 No Content
+----
++
+List the notes again to see that the note is gone. The note you created in the previous task is gone as well, because saving the file rebuilt the app and reset the notes.
+
+. *Request a path without a route* - Run:
++
+[source,shell,{subs}]
+----
+curl -i {api-url}/1/comments
+----
++
+No route matches, so the router answers `404`:
++
+[source,text]
+----
+HTTP/1.1 404 Not Found
+Content-Type: application/json;charset=utf-8
+Content-Length: 36
+
+{"status":404,"message":"Not Found"}
+----
+
+[TIP]
+====
+A path parameter can be limited with a regular expression after a colon. This path only matches when the ID consists of digits:
+
+[source,typescript]
+----
+router.get('/{id:[0-9]+}', ...);
+----
+====
+
+NOTE: The router also answers `404` when the path has a route, but not for the method in the request. A `PUT` request to `/1` gets `404` until you add a `PUT` route in the next chapter.
+
+== The complete file
+
+After this chapter, the API implementation looks like this:
+
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/routing/notes.ts[tags=**]
+----
+
+== Summary
+
+You've added the Router library and built routes for listing, creating, reading, and deleting notes, with storage kept in a module of its own. The API works when it's used correctly, but it doesn't yet handle bad input or tell clients what went wrong.
+
+Next, you'll <<input#,validate input and return errors>>.

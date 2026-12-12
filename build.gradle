@@ -11,11 +11,11 @@ dependencies {
   include xplibs.admin
   // include xplibs.app
   // include xplibs.auditlog
-  // include xplibs.auth
+  include xplibs.auth
   // include xplibs.cluster
   // include xplibs.common
   // include xplibs.content
-  // include xplibs.context
+  include xplibs.context
   // include xplibs.event
   // include xplibs.export
   // include xplibs.grid
@@ -23,7 +23,7 @@ dependencies {
   // include xplibs.io
   // include xplibs.mail
   // include xplibs.node
-  // include xplibs.portal
+  include xplibs.portal
   // include xplibs.project
   // include xplibs.repo
   // include xplibs.scheduler
@@ -51,7 +51,7 @@ dependencies {
   // include libs.mustache
 
   // https://market.enonic.com/vendors/enonic/router-lib
-  // include libs.router
+  include libs.router
 
   // https://market.enonic.com/vendors/enonic/lib-static
   // include libs.static

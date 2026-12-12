@@ -1,0 +1,7 @@
+kind: "API"
+title: "Notes API"
+description: "Create, read, update and delete notes"
+mount:
+  - "web"
+allow:
+  - "role:system.everyone"

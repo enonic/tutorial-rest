@@ -1,5 +1,8 @@
 // Shared attributes. Dot-prefixed so asciidoctor does not compile it as a page.
 :experimental:
+:xp-version: 8.1.4
+:cli-version: 4.1.4
+:router-version: 4.0.1
 :sandbox-name: tutorial_rest
 :app-name: rest
 :app-name-full: com.example.tutorial.{app-name}
@@ -9,8 +12,13 @@
 :tutorial-repo: tutorial-rest
 :app-root: src/main/resources
 :xp-url: http://localhost:8080
+:api-url: {xp-url}/api/{app-name-full}:notes
+:public-host: api.example.com
+:public-url: http://{public-host}:8080/notes
 :code-docs: https://developer.enonic.com/docs/code/stable
 :platform-docs: https://developer.enonic.com/docs/platform/stable
 :router-docs: https://developer.enonic.com/docs/router-library
 :graphql-tutorial: https://developer.enonic.com/learn/building-a-graphql-api
+:jest-tutorial: https://developer.enonic.com/learn/testing-with-jest-and-mock-xp
+:siteframework-tutorial: https://developer.enonic.com/learn/enonic-site-framework
 :subs: subs="attributes+"

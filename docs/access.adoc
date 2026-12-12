@@ -1,0 +1,216 @@
+= Controlling access
+include::.variables.adoc[]
+:toc: right
+
+In this chapter, you'll decide who may call the API: first for the API as a whole, then per operation. This requires the vhost from <<vhosts#,Exposing the API with a vhost>>.
+
+== How XP authorizes requests
+
+Every request to XP runs as a user. A request without credentials runs as the anonymous user, whose only role is `system.everyone`. A user who has logged in also has the role `system.authenticated`, along with any roles assigned to that user.
+
+Access to an API is decided in two places:
+
+* The `allow` list in the API descriptor names the roles and users that may call the API at all. XP checks it before your code runs.
+* Your code can then decide per request, for example to let everyone read but only some users write.
+
+=== Task: Restrict the API
+
+. *Require a logged-in user* - In the API descriptor, replace `role:system.everyone` with `role:system.authenticated`:
++
+.src/main/resources/apis/notes/notes.yaml
+[source,yaml]
+----
+kind: "API"
+title: "Notes API"
+description: "Create, read, update and delete notes"
+mount:
+  - "web"
+allow:
+  - "role:system.authenticated"
+----
+
+. *Call the API without logging in* - Run:
++
+[source,shell,{subs}]
+----
+curl -i {public-url}
+----
++
+XP refuses the request before it reaches your code:
++
+[source,text]
+----
+HTTP/1.1 401 Unauthorized
+Content-Type: application/json;charset=utf-8
+Content-Length: 110
+
+{"status":401,"message":"You don't have permission to access \"notes\" API for \"com.example.tutorial.rest\""}
+----
+
+== Users and ID providers
+
+To get past the `allow` list, a client has to log in as a user. Users are managed by _ID providers_. XP comes with one, the system ID provider, which stores users in XP and checks their passwords.
+
+Which ID providers can be used on a hostname is part of the vhost configuration:
+
+* `enabled` makes the ID provider available for login on that vhost.
+* `default` also lets the ID provider take over whenever a request is refused. The system ID provider then answers with its login page. That suits the admin console, which is why the `localhost` mapping uses it, but not an API, where clients expect JSON.
+
+The `api` mapping has no ID provider yet, so nobody can log in on `{public-host}`.
+
+=== Task: Create a user
+
+. *Open the Users tool* - Open {xp-url}/admin[{xp-url}/admin^] in your browser, click btn:[Log In as Guest], and open the Users tool from the menu.
+
+. *Create the user* - Select `System Id Provider`, click btn:[New], and choose `User`. Give the user the display name `Alice`, the username `alice`, the email address `alice@example.com`, and a password, and save it.
+
+// The Users tool steps above have not been verified in a browser. The tutorial was tested with a user created from code.
+
+=== Task: Enable login on the API host
+
+. *Enable the system ID provider* - In the sandbox's vhost configuration file, add this line to the `api` mapping, below its `target`:
++
+.com.enonic.xp.web.vhost.cfg
+[source,properties]
+----
+mapping.api.idProvider.system = enabled
+----
+
+. *Verify that the configuration is loaded* - The sandbox log prints `Virtual host is enabled and mappings updated.` once more.
+
+=== Task: Call the API as a user
+
+A browser logs in with a form and keeps a session cookie. From the terminal, you can do the same in two steps: send the username and password to the system ID provider, and keep the cookie it returns.
+
+. *Log in* - Replace `<password>` with the one you chose, and run this from the project folder:
++
+[source,shell,{subs}]
+----
+curl -c cookies.txt -X POST {public-url}/_/idprovider/system \
+  -H "Content-Type: application/json" \
+  -d '{"action":"login","user":"alice","password":"<password>"}'
+----
++
+The `-c` option stores the session cookie in the file `cookies.txt`. The response confirms the login:
++
+[source,json]
+----
+{"authenticated":true,"user":{"type":"user","key":"user:system:alice","displayName":"Alice","disabled":false,"email":"alice@example.com","login":"alice","idProvider":"system","hasPassword":true}}
+----
++
+With a wrong password, the response is `{"authenticated":false,"message":"Access Denied"}`.
+
+. *Send the cookie* - The `-b` option sends the stored cookie with the request:
++
+[source,shell,{subs}]
+----
+curl -b cookies.txt {public-url}/1
+----
++
+[source,json]
+----
+{"id":"1","title":"Welcome","content":"This note was created when the app started.","createdAt":"2026-12-12T08:39:12.995Z","updatedAt":"2026-12-12T08:39:12.995Z"}
+----
+
+NOTE: The login URL belongs to the ID provider. XP serves it at `+/_/idprovider/<name>+`, below the `source` of every vhost where the ID provider is available. A session cookie works well for people. For systems calling an API, XP offers {platform-docs}/security/service-accounts[service accounts], which authenticate with signed tokens instead of passwords.
+
+== Access per operation
+
+The `allow` list treats every request the same. A notes API that anyone may read, but only logged-in users may change, needs a decision per route. For that, the code asks who the current user is, with the Auth library.
+
+=== Task: Check the user in code
+
+. *Open the API again* - In the API descriptor, change `role:system.authenticated` back to `role:system.everyone`.
+
+. *Stop dev mode* - Press kbd:[Ctrl+C] in the terminal where `enonic dev` is running.
+
+. *Include the Auth library* - In `build.gradle`, remove the `//` in front of this line:
++
+.build.gradle
+[source,groovy]
+----
+  include xplibs.auth
+----
++
+The Auth library is part of XP, and its type definitions are already installed.
+
+. *Start dev mode again* - Run `enonic dev` and wait for `BUILD SUCCESSFUL`.
+
+. *Import the function* - Add this import to the API implementation, below the import of the router:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+import { getUser } from '/lib/xp/auth';
+----
+
+. *Add the check* - Add the following below the `parseNote` function:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/access/notes.ts[tag=check]
+----
++
+`getUser()` returns the logged-in user, or `null` for the anonymous user. `requireUser()` returns an error response when nobody is logged in.
+
+. *Protect the write routes* - Start the `POST` route with the check, so it looks like this:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/access/notes.ts[tag=create]
+----
++
+Add the same four lines at the start of the `PUT` and `DELETE` routes.
+
+. *Write without logging in* - Reading works as before. Try to create a note:
++
+[source,shell,{subs}]
+----
+curl -i -X POST {public-url} -H "Content-Type: application/json" -d '{"title":"Call mom"}'
+----
++
+[source,text]
+----
+HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+Content-Length: 59
+
+{"error":{"status":401,"message":"Log in to change notes"}}
+----
+
+. *Write as a user* - Your session is still valid, so repeat the request with the cookie:
++
+[source,shell,{subs}]
+----
+curl -i -b cookies.txt -X POST {public-url} -H "Content-Type: application/json" -d '{"title":"Call mom"}'
+----
++
+[source,text]
+----
+HTTP/1.1 201 Created
+Content-Type: application/json
+Location: /notes/3
+Content-Length: 120
+
+{"id":"3","title":"Call mom","content":"","createdAt":"2026-12-12T08:39:26.895Z","updatedAt":"2026-12-12T08:39:26.895Z"}
+----
+
+IMPORTANT: The same request to `localhost` is answered with status `401` and an HTML login page, not your JSON error. On `localhost`, the system ID provider is the default, so it takes over refused requests. This is one of the ways the vhost changes what clients see, and the reason to test access control on `{public-host}`.
+
+== The complete file
+
+After this chapter, the API implementation looks like this:
+
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/access/notes.ts[tags=**]
+----
+
+== Summary
+
+You've restricted the API in its descriptor, enabled login on the API host, called the API as a logged-in user, and added a check in code so that reading is public and writing is not. That check is now repeated in every write route.
+
+Next, you'll <<filters#,move shared behavior into filters>>.

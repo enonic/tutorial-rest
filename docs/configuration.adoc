@@ -1,0 +1,177 @@
+= Configuring the API
+include::.variables.adoc[]
+:toc: right
+
+In this chapter, you'll move a setting out of the code, so it can differ between deployments: first for the app as a whole, then for a single vhost. This requires the notes API from <<filters#,Filters and headers>>.
+
+== Settings that belong to the deployment
+
+Some values depend on where the app runs, not on what it does. The origin that may call the notes API from a browser is one of them: it's a test site in one environment and the real site in another. Hard-coding such a value means building a different app for each environment.
+
+XP gives you two places to put settings outside the code:
+
+[%header,cols="1,2,2"]
+|===
+| |App configuration |Vhost context
+|Where it's set |A file named after the app, in the configuration folder of the XP instance |The vhost configuration file, on one mapping
+|Applies to |The app, however it is called |Requests that arrive through that vhost
+|Read in code as |`app.config` |Attributes on the current request, read with the Context library
+|Typical use |Defaults, credentials, and feature settings for an environment |Differences between the hostnames the same app is served on
+|===
+
+Like the vhosts themselves, both are set per XP instance by whoever deploys the app. Your job as a developer is to decide which settings exist, read them, and provide a sensible default when they aren't set.
+
+== App configuration
+
+XP reads a configuration file for each app, if there is one. The file is named after the app and placed in the same folder as the vhost configuration. Its settings are available in the global `app.config` object, where every value is a string.
+
+=== Task: Read the origin from the app configuration
+
+. *Add a function for the setting* - Add the following to the API implementation, below the `parseNote` function:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/config/notes-appconfig.ts[tag=origin]
+----
++
+Without a configuration file, `app.config` is empty, and the function falls back to `*`.
+
+. *Use it in the CORS filter* - Replace the CORS filter with the following:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/config/notes.ts[tag=cors]
+----
+
+. *Create the configuration file* - In the sandbox's configuration folder, `~/.enonic/sandboxes/{sandbox-name}/home/config/`, create the file below with the following content:
++
+.{app-name-full}.cfg
+[source,properties]
+----
+include::../samples/config/com.example.tutorial.rest.cfg[]
+----
+
+. *Verify that the configuration is loaded* - The sandbox log prints:
++
+[source,text]
+----
+Loaded config for [com.example.tutorial.rest]
+----
++
+XP restarts the app when its configuration changes, which also resets the notes.
+
+. *Check the header* - Run:
++
+[source,shell,{subs}]
+----
+curl -i {public-url}/1
+----
++
+The response now names the configured origin:
++
+[source,text]
+----
+Access-Control-Allow-Origin: https://app.example.com
+----
+
+== Vhost context
+
+The app configuration applies to the app everywhere. Sometimes a setting should depend on how the request came in. The same notes API might be served on one hostname for a public website and on another for an internal tool, each with its own allowed origin.
+
+A vhost mapping can carry values of its own, as `context` properties. XP adds them to the _context_ of every request that arrives through that vhost. The context holds what is true for the current request, such as the user it runs as, and code reads it with the Context library.
+
+=== Task: Override the origin for one vhost
+
+. *Stop dev mode* - Press kbd:[Ctrl+C] in the terminal where `enonic dev` is running.
+
+. *Include the Context library* - In `build.gradle`, remove the `//` in front of this line:
++
+.build.gradle
+[source,groovy]
+----
+  include xplibs.context
+----
++
+Like the Auth library, the Context library is part of XP, and its type definitions are already installed.
+
+. *Start dev mode again* - Run `enonic dev` and wait for `BUILD SUCCESSFUL`.
+
+. *Import the function* - Add this import to the API implementation, below the import from the Auth library:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+import { get as getContext } from '/lib/xp/context';
+----
+
+. *Let the vhost override the app configuration* - Replace the `allowedOrigin` function with the following:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/config/notes.ts[tag=origin]
+----
++
+The function looks for the setting in three places, from the most specific to the least: the vhost, the app configuration, and the default in the code. The library's `get` function is imported under the name `getContext`, because the file already imports a `get` from the notes module.
+
+. *Set the value on the vhost* - In the sandbox's vhost configuration file, add this line to the `api` mapping, below its `idProvider` line:
++
+.com.enonic.xp.web.vhost.cfg
+[source,properties]
+----
+mapping.api.context.notes.cors.origin = https://notes.example.com
+----
++
+Everything after `context.` is the name of the attribute. The name is your choice. Starting it with the name of the API keeps it apart from attributes that XP or other apps use.
++
+The complete file now looks like this:
++
+.com.enonic.xp.web.vhost.cfg
+[source,properties]
+----
+include::../samples/vhosts/com.enonic.xp.web.vhost-final.cfg[]
+----
+
+. *Compare the two hostnames* - Call the API through the vhost, and then on `localhost`:
++
+[source,shell,{subs}]
+----
+curl -i {public-url}/1
+----
++
+[source,text]
+----
+Access-Control-Allow-Origin: https://notes.example.com
+----
++
+[source,shell,{subs}]
+----
+curl -i {api-url}/1
+----
++
+[source,text]
+----
+Access-Control-Allow-Origin: https://app.example.com
+----
++
+The request through `{public-host}` gets the value from its vhost. The request through `localhost`, whose mapping has no such attribute, gets the value from the app configuration.
+
+TIP: Document the settings your app reads, with their names and defaults. The people who deploy the app can't see them in the code.
+
+== The complete file
+
+After this chapter, the API implementation looks like this:
+
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/config/notes.ts[tags=**]
+----
+
+== Summary
+
+You've moved the allowed origin out of the code, set it for the whole app in the app configuration, and overridden it for requests that arrive through one vhost. The API is still only mounted on the `/api` service.
+
+Next, you'll <<mounting#,mount the API>> on other XP web services.

@@ -66,6 +66,7 @@
       "/lib/xp/vhost": ["../../../node_modules/@enonic-types/lib-vhost/vhost"],
       "/lib/xp/websocket": ["../../../node_modules/@enonic-types/lib-websocket/websocket"],
       "/lib/xp/*": ["../../../node_modules/@enonic-types/lib-*"],
+      "/lib/router": ["../../../node_modules/@enonic-types/lib-router"],
       "/*": ["./*"],
     },
 

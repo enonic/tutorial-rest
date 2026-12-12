@@ -1,0 +1,125 @@
+= Setting up the developer environment
+include::.variables.adoc[]
+:toc: right
+
+In this chapter, you'll install the Enonic CLI, start a local Enonic XP sandbox, and create and deploy the app that will hold your API.
+
+== Enonic CLI
+
+The Enonic CLI (Command Line Interface) manages local XP instances, creates projects from starters, and builds and deploys your apps.
+
+=== Task: Install the CLI
+
+. *Install the command-line tool* - If you have `npm` on your machine, run:
++
+[source,shell]
+----
+npm install -g @enonic/cli
+----
++
+If not, there are https://developer.enonic.com/start[alternative ways to install the Enonic CLI].
+
+. *Verify the installation* - Run `enonic -v`.
+The command prints the version of the installed CLI.
+
+TIP: Run `enonic` without arguments to list the available commands, and `enonic latest` to check for a newer version of the CLI.
+
+== Sandbox
+
+A _sandbox_ is a local developer instance of Enonic XP. Each sandbox is isolated from the others, with its own data and configuration, and can run a different version of XP.
+
+=== Task: Create a sandbox
+
+. *Create and start the sandbox* - Run this command in your terminal:
++
+[source,shell,{subs}]
+----
+enonic sandbox create {sandbox-name} -t essentials -f
+----
++
+This creates a sandbox called `{sandbox-name}` running the latest version of Enonic XP, installs the applications in the `essentials` template, and starts the sandbox.
+
+. *Verify that XP is running* - Wait until the terminal stops printing new log lines, then open {xp-url}[{xp-url}^] in your browser. You should see the XP boot page, with a btn:[Log In as Guest] button.
+
+Leave the sandbox running in this terminal, and open a new terminal for the next task. The log lines XP prints here are the _sandbox log_, which later chapters refer to.
+
+== App
+
+Everything you build in this tutorial lives in an Enonic app. You'll create it from the `{starter-repo}` starter, which gives you an empty app with TypeScript and a build setup.
+
+=== Task: Create the app
+
+. *Create the project* - From the folder where you keep your projects, run:
++
+[source,shell,{subs}]
+----
+enonic project create {app-name-full} -r {starter-repo} -s {sandbox-name} -d {app-dir} -f
+----
++
+The command creates the folder `{app-dir}`, gives the app the name `{app-name-full}`, and links the project to the `{sandbox-name}` sandbox.
++
+IMPORTANT: Use the app name `{app-name-full}`. The app name is part of every URL in this tutorial.
+
+. *Give the app a title* - Replace the content of the application descriptor with the following:
++
+.src/main/resources/enonic.yaml
+[source,yaml,{subs}]
+----
+kind: "Application"
+title: "{app-title}"
+description: "A REST API built on Enonic XP"
+vendorName: "Acme Inc"
+vendorUrl: "https://example.com"
+----
+
+The parts of the project you'll work with are:
+
+[source,text]
+----
+build.gradle <1>
+package.json <2>
+src/main/resources/
+  enonic.yaml <3>
+  tsconfig.json <4>
+  apis/ <5>
+  lib/ <6>
+----
+
+<1> The build file, where you add the libraries the app uses
+<2> The npm packages used at build time, including type definitions
+<3> The application descriptor
+<4> The TypeScript configuration for server-side code
+<5> The APIs the app offers. This is where most of the tutorial takes place
+<6> Code shared within the app
+
+=== Task: Build and deploy the app
+
+. *Start dev mode* - Run these commands in the new terminal:
++
+[source,shell,{subs}]
+----
+cd {app-dir}
+enonic dev
+----
++
+`enonic dev` builds the app, deploys it to the sandbox, and then watches the project. Each time you save a file, the app is rebuilt and redeployed.
+
+. *Verify the build* - The first build downloads dependencies and takes a little while. When it is done, the terminal prints:
++
+[source,text]
+----
+BUILD SUCCESSFUL
+Waiting for changes to input files...
+----
+
+Leave `enonic dev` running for the rest of the tutorial, and open a third terminal in the `{app-dir}` folder. That is where you'll run the requests in the coming chapters.
+
+To take a break, stop it with kbd:[Ctrl+C], and stop the sandbox the same way in its own terminal. To continue, run `enonic sandbox start {sandbox-name}` in one terminal and `enonic dev` from the `{app-dir}` folder in another.
+
+NOTE: Only one sandbox can use port 8080 at a time. If you are following another Enonic tutorial, stop its sandbox before you start this one.
+
+== Summary
+
+You've installed the Enonic CLI, started a sandbox running Enonic XP, and created and deployed an app from the `{starter-repo}` starter. The app is running, but it doesn't respond to any requests yet.
+
+Next, you'll <<api#,create your first API>>.

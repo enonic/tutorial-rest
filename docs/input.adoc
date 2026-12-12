@@ -1,0 +1,262 @@
+= Handling input and errors
+include::.variables.adoc[]
+:toc: right
+
+In this chapter, you'll make the API validate what it receives and answer with status codes that tell clients exactly what happened. This requires the routes from <<routing#,Routing requests>>.
+
+== What can go wrong
+
+The API from the previous chapter trusts its clients. Two requests show the problem.
+
+Asking for a note that doesn't exist answers `200 OK` with an empty body:
+
+[source,shell,{subs}]
+----
+curl -i {api-url}/99
+----
+
+[source,text]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 0
+----
+
+Sending a body that isn't JSON makes the function throw. XP turns an uncaught error into a `500` response that exposes the internal error message:
+
+[source,shell,{subs}]
+----
+curl -i -X POST {api-url} -H "Content-Type: application/json" -d 'not json'
+----
+
+[source,text]
+----
+HTTP/1.1 500 Server Error
+Content-Type: application/json;charset=utf-8
+Content-Length: 165
+
+{"status":500,"message":"SyntaxError: Invalid JSON: <json>:1:0 Expected json literal but found ident\nnot json\n^ (com.enonic.xp.resource.ResourceProblemException)"}
+----
+
+Neither response helps the client. A status code in the `500` range says the server failed, when it was the request that was wrong.
+
+== Status codes
+
+Clients look at the status code before they look at the body. These are the codes the notes API uses when you've completed this chapter:
+
+[%header,cols="1,2,3"]
+|===
+|Status |Meaning |Used when
+|`200 OK` |The request succeeded |A note or a list is returned
+|`201 Created` |A resource was created |A note is created. The `Location` header holds its URL
+|`204 No Content` |The request succeeded, with nothing to return |A note is deleted
+|`400 Bad Request` |The request is invalid |The body or a parameter fails validation
+|`404 Not Found` |The resource doesn't exist |The ID is unknown
+|===
+
+=== Task: Add response helpers
+
+Every route is about to return JSON with an explicit status, and several will return errors. Two small functions keep that consistent.
+
+. *Add the helpers* - Add the following to the API implementation, below the imports:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/input/notes.ts[tag=helpers]
+----
++
+`json()` builds a JSON response with a status and optional headers. It serializes the body itself, so every response from the API is produced the same way. `error()` gives the errors from your routes the same shape, so clients can handle them in one place. `NoteInput` describes what a client sends to create or change a note.
+
+== Validation
+
+Everything a client sends is input: the body, the path parameters, and the query parameters. Validating it means checking it before using it, and answering `400` with an explanation when it isn't acceptable.
+
+=== Task: Validate the request body
+
+. *Add the validation* - Add the following below the `error` function:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/input/notes.ts[tag=parse]
+----
++
+`parseNote()` returns the input when it's valid, and an error message when it isn't. A note must have a title, while the content is optional.
+
+. *Use it when creating a note* - Replace the `POST` route with the following:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/input/notes.ts[tag=create]
+----
++
+A successful request now answers `201 Created`, with the path of the new note in the `Location` header. `req.path` is the path of the collection, so the note's ID is appended to it.
+
+. *Send invalid requests* - First a body that isn't JSON, then a note without a title:
++
+[source,shell,{subs}]
+----
+curl -i -X POST {api-url} -H "Content-Type: application/json" -d 'not json'
+----
++
+[source,text]
+----
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+Content-Length: 72
+
+{"error":{"status":400,"message":"The request body must be valid JSON"}}
+----
++
+[source,shell,{subs}]
+----
+curl -X POST {api-url} -H "Content-Type: application/json" -d '{"content":"No title"}'
+----
++
+[source,json]
+----
+{"error":{"status":400,"message":"The \"title\" field is required"}}
+----
+
+. *Send a valid request* - Run:
++
+[source,shell,{subs}]
+----
+curl -i -X POST {api-url} \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Call mom","content":"Sunday at six"}'
+----
++
+[source,text]
+----
+HTTP/1.1 201 Created
+Content-Type: application/json
+Location: /api/com.example.tutorial.rest:notes/3
+Content-Length: 133
+
+{"id":"3","title":"Call mom","content":"Sunday at six","createdAt":"2026-12-12T08:38:02.964Z","updatedAt":"2026-12-12T08:38:02.964Z"}
+----
+
+=== Task: Handle unknown notes
+
+. *Answer 404 for unknown IDs* - Replace the `GET` and `DELETE` routes for a single note with the following:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/input/notes.ts[tag=one]
+
+include::../samples/input/notes.ts[tag=delete]
+----
+
+. *Request a note that doesn't exist* - Run:
++
+[source,shell,{subs}]
+----
+curl -i {api-url}/99
+----
++
+[source,text]
+----
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+Content-Length: 51
+
+{"error":{"status":404,"message":"Note not found"}}
+----
+
+=== Task: Update a note
+
+`PUT` replaces a resource with the one in the request. It takes the same input as `POST`, so the validation is reused.
+
+. *Import the update function* - Change the import from the notes module to include `update`:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+import { create, get, list, remove, update } from '/lib/notes';
+----
+
+. *Add the route* - Add the following above the `DELETE` route:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/input/notes.ts[tag=update]
+----
+
+. *Update a note* - Run:
++
+[source,shell,{subs}]
+----
+curl -X PUT {api-url}/2 \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Groceries","content":"Milk, bread, coffee and apples."}'
+----
++
+The response is the updated note, with a new `updatedAt` value:
++
+[source,json]
+----
+{"id":"2","title":"Groceries","content":"Milk, bread, coffee and apples.","createdAt":"2026-12-12T08:38:02.898Z","updatedAt":"2026-12-12T08:38:03.027Z"}
+----
+
+=== Task: Filter with query parameters
+
+Query parameters refine a request without changing which resource it addresses. Here, `q` searches the titles and `limit` caps the number of notes returned.
+
+. *Read the parameters* - Replace the `GET` route for the collection with the following:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/input/notes.ts[tag=list]
+----
++
+Query parameters arrive as strings, so `limit` is converted to a number and checked. A parameter that is repeated in the URL arrives as an array, which the route rejects for `limit` and ignores for `q`.
+
+. *Search and limit* - Run:
++
+[source,shell,{subs}]
+----
+curl "{api-url}?q=gro"
+----
++
+[source,json]
+----
+{"notes":[{"id":"2","title":"Groceries","content":"Milk, bread and coffee.","createdAt":"2026-12-12T08:38:02.898Z","updatedAt":"2026-12-12T08:38:02.898Z"}]}
+----
++
+[source,shell,{subs}]
+----
+curl -i "{api-url}?limit=many"
+----
++
+[source,text]
+----
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+Content-Length: 92
+
+{"error":{"status":400,"message":"The \"limit\" parameter must be a positive whole number"}}
+----
+
+NOTE: Responses that don't come from your routes keep the shape you saw in the previous chapters, `{"status":404,"message":"Not Found"}`: the router's answer for an unknown path, and XP's own answers. A client should expect both shapes.
+
+== The complete file
+
+After this chapter, the API implementation looks like this:
+
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/input/notes.ts[tags=**]
+----
+
+== Summary
+
+You've added validation, a consistent error format, precise status codes, an update route, and filtering with query parameters. The API is still only reachable on a URL that reveals how XP is organized on the inside.
+
+Next, you'll <<vhosts#,give the API a public URL>> with a vhost.
