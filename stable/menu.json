@@ -3,6 +3,42 @@
     {
       "title": "Introduction",
       "document": "index"
+    },
+    {
+      "title": "1 - Enonic setup",
+      "document": "setup"
+    },
+    {
+      "title": "2 - First API",
+      "document": "api"
+    },
+    {
+      "title": "3 - Routing",
+      "document": "routing"
+    },
+    {
+      "title": "4 - Input and errors",
+      "document": "input"
+    },
+    {
+      "title": "5 - Vhosts",
+      "document": "vhosts"
+    },
+    {
+      "title": "6 - Access control",
+      "document": "access"
+    },
+    {
+      "title": "7 - Filters and headers",
+      "document": "filters"
+    },
+    {
+      "title": "8 - Configuration",
+      "document": "configuration"
+    },
+    {
+      "title": "9 - Mounting",
+      "document": "mounting"
     }
   ]
 }
