@@ -71,6 +71,8 @@ include::../src/main/resources/lib/notes.ts[]
 ----
 +
 The module keeps the notes in memory and creates two sample notes when it loads. It also has an `update` function, which you'll use in the next chapter.
++
+The IDs are a simple counter, which keeps the examples easy to follow. A real API should use IDs that can't be guessed, such as the ones XP generates when the notes are stored as nodes.
 
 NOTE: Because the notes live in memory, they are reset every time the app is rebuilt, which happens each time you save a file. The two sample notes are there so the API always has something to return. Storing data permanently is outside the scope of this tutorial.
 
