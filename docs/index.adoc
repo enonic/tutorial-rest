@@ -31,9 +31,8 @@ You'll write the API in TypeScript, and XP runs it on the server. Along the way,
 * <<routing#,Route>> several URLs and HTTP methods to the right function with the Router library
 * Validate <<input#,input>> and answer with meaningful status codes
 * Add logging, cross-origin headers, and caching with <<filters#,filters>>
-* Expose the API on a public URL with a <<vhosts#,vhost>>
 * Adapt the API to each deployment with <<configuration#,configuration>>
-* <<mounting#,Mount>> the same API on different XP web services, and plan for new versions
+* <<mounting#,Mount>> the API in more than one place, and give it a public URL with a vhost
 
 The API has no user interface, and it is open to everyone: authentication is not part of this tutorial. Each chapter ends with requests you run from a terminal.
 

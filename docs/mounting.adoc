@@ -1,8 +1,8 @@
-= Mounting the API
+= Mounting and exposing the API
 include::.variables.adoc[]
 :toc: right
 
-In this final chapter, you'll make the same API available in a second place in XP, link to it from code without hard-coding its URL, and see how a new version of an API is added. This requires the notes API from <<configuration#,Configuring the API>>.
+In this final chapter, you'll make the same API available in a second place in XP, link to it from code without hard-coding its URL, and give it a public URL with a vhost. This requires the notes API from <<configuration#,Configuring the API>>.
 
 == Where APIs can be mounted
 
@@ -35,7 +35,7 @@ include::../src/main/resources/webapp/webapp.yaml[]
 +
 An API from the same app is listed by its name. An API from another app is listed by its full name, `<app-name>:<api-name>`.
 
-. *Call the API on its second URL* - The webapp isn't mapped on `{public-host}`, so use `localhost`:
+. *Call the API on its second URL* - Run:
 +
 [source,shell,{subs}]
 ----
@@ -95,6 +95,118 @@ curl {xp-url}/webapp/{app-name-full}/
 +
 Called from the webapp, `apiUrl()` returns the URL of the API as it's mounted in that webapp. Called from somewhere the API isn't mounted, it returns the `/api` URL.
 
+== Vhosts
+
+The URLs you've used so far, such as `/api/{app-name-full}:notes`, are how XP addresses the API internally. They are long, and they reveal the name of the app. A _vhost_ (virtual host) maps a hostname and a path on the outside to a path inside XP. With a vhost, clients can call `{public-host}/notes` instead.
+
+Mounting and vhosts answer the same question from two sides. Mounting is your decision as a developer: where in XP the app makes the API available. A vhost is a decision for each XP instance, made by whoever deploys and operates it: which public URL leads there. The same app is typically exposed in different ways in development, test, and production.
+
+As a developer you still need to understand vhosts, because the vhost a request arrives through decides things your code depends on:
+
+* The public URL of the API, and with that the links the API should return
+* Any settings that apply to that hostname only
+
+That is why this tutorial sets up a vhost in your sandbox: you can see both effects for yourself.
+
+A vhost mapping has a name of your choice and these main properties:
+
+[%header,cols="1,3"]
+|===
+|Property |Content
+|`host` |The hostname the mapping applies to
+|`source` |The start of the path in the incoming request
+|`target` |The path inside XP that `source` is replaced with
+|`idProvider` |The ID providers that are available for login on that hostname
+|`context` |Values of your own that apply to requests through the mapping
+|===
+
+The {platform-docs}/config/vhosts[vhost reference] describes the rest.
+
+=== Task: Map a hostname to the API
+
+. *Configure the vhosts* - In the sandbox's configuration folder, where you created the app configuration file, replace the content of the vhost configuration file with the following:
++
+.com.enonic.xp.web.vhost.cfg
+[source,properties]
+----
+include::../samples/vhosts/com.enonic.xp.web.vhost.cfg[]
+----
++
+The `api` mapping sends requests for `{public-host}/notes` to the notes API on the `/api` service. The `localhost` mapping keeps everything else in XP available on `localhost`, as before. Its `idProvider` line keeps the login to the admin console working.
++
+IMPORTANT: As soon as vhosts are enabled, XP only answers requests that match a mapping. Without the `localhost` mapping, you would lose access to the admin console and to everything else on `localhost`.
+
+. *Verify that the configuration is loaded* - XP picks up the change within a few seconds, without a restart. The sandbox log prints:
++
+[source,text]
+----
+Virtual host is enabled and mappings updated.
+----
+
+. *Point the hostname at your machine* - The hostname `{public-host}` doesn't lead to your machine. For testing, add this line to the hosts file of your operating system, which requires administrator rights:
++
+[source,text,{subs}]
+----
+127.0.0.1 {public-host}
+----
++
+The file is `/etc/hosts` on macOS and Linux, and `C:\Windows\System32\drivers\etc\hosts` on Windows.
++
+TIP: If you'd rather not change the hosts file, add `--resolve {public-host}:8080:127.0.0.1` to every `curl` command that uses the hostname. It tells `curl` where to find the host for that one request.
+
+. *Call the API on its public URL* - Run:
++
+[source,shell,{subs}]
+----
+curl {public-url}/2
+----
++
+[source,json]
+----
+{"id":"2","title":"Groceries","content":"Milk, bread and coffee.","createdAt":"2026-12-14T14:38:33.273Z","updatedAt":"2026-12-14T14:38:33.273Z"}
+----
+
+. *Create a note* - Run:
++
+[source,shell,{subs}]
+----
+curl -i -X POST {public-url} \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Call mom","content":"Sunday at six"}'
+----
++
+[source,text]
+----
+HTTP/1.1 201 Created
+Content-Type: application/json
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Origin: https://app.example.com
+Location: /notes/3
+Content-Length: 133
+
+{"id":"3","title":"Call mom","content":"Sunday at six","createdAt":"2026-12-14T14:38:41.568Z","updatedAt":"2026-12-14T14:38:41.568Z"}
+----
++
+The `Location` header is `/notes/3`. Behind a vhost, `req.path` holds the public path, not the internal one, so the links the API returns match the URL the client used.
+
+. *Request something outside the mapping* - Run:
++
+[source,shell,{subs}]
+----
+curl -i http://{public-host}:8080/admin
+----
++
+[source,text]
+----
+HTTP/1.1 404 Not Found
+Content-Length: 0
+----
++
+Only the notes API is exposed on `{public-host}`. The admin console, the webapp, and the other APIs are still available on `localhost`.
+
+NOTE: In a real deployment, the hostname is a domain you own, a load balancer or proxy in front of XP handles HTTPS, and the vhost configuration is part of the environment rather than something you edit by hand.
+
 === API URLs behind a vhost
 
 `apiUrl()` knows where an API is mounted inside XP, but not which public paths a deployment has chosen. When a vhost exposes an API on a path of its own, as the `api` mapping does with `/notes`, the vhost configuration can declare that location. `apiUrl()` then returns it for requests that arrive through that vhost:
@@ -107,7 +219,110 @@ mapping.api.context.portal.apiBaseUrl.com.example.tutorial.rest\:notes = /notes
 
 The colon in the API name is escaped with a backslash, because the file is a properties file. The value can also be a full URL, when the API is served from another hostname than the page that links to it.
 
-This is another vhost context value, like the one you added in the previous chapter, but one that XP reads itself. There is no need to add it to your sandbox: the notes API builds its `Location` header from the request path, and nothing behind the `api` mapping calls `apiUrl()`. It matters when a site or a webapp on one hostname links to an API that is exposed on another.
+There is no need to add this line to your sandbox: the notes API builds its `Location` header from the request path, and nothing behind the `api` mapping calls `apiUrl()`. It matters when a site or a webapp on one hostname links to an API that is exposed on another.
+
+== Settings per vhost
+
+The line above is a `context` property: a value that a vhost mapping carries, and that XP adds to the _context_ of every request that arrives through it. The context holds what is true for the current request, and code reads it with the Context library. You can use it for settings of your own.
+
+That gives a deployment two places to put a setting:
+
+[%header,cols="1,2,2"]
+|===
+| |App configuration |Vhost context
+|Where it's set |The app's configuration file |The vhost configuration file, on one mapping
+|Applies to |The app, however it is called |Requests that arrive through that vhost
+|Read in code as |`app.config` |Attributes on the current request, read with the Context library
+|Typical use |Defaults, credentials, and feature settings for an environment |Differences between the hostnames the same app is served on
+|===
+
+The same notes API might be served on one hostname for a public website and on another for an internal tool, each with its own allowed origin.
+
+=== Task: Override the origin for one vhost
+
+. *Stop dev mode* - Press kbd:[Ctrl+C] in the terminal where `enonic dev` is running.
+
+. *Include the Context library* - In `build.gradle`, remove the `//` in front of this line:
++
+.build.gradle
+[source,groovy]
+----
+  include xplibs.context
+----
++
+Like the Portal library, the Context library is part of XP, and its type definitions are already installed.
+
+. *Start dev mode again* - Run `enonic dev` and wait for `BUILD SUCCESSFUL`.
+
+. *Import the function* - Add this import to the API implementation, below the import from the Router library:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+import { get as getContext } from '/lib/xp/context';
+----
+
+. *Let the vhost override the app configuration* - Replace the `allowedOrigin` function with the following:
++
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/mounting/notes.ts[tag=origin]
+----
++
+The function looks for the setting in three places, from the most specific to the least: the vhost, the app configuration, and the default in the code. The library's `get` function is imported under the name `getContext`, because the file already imports a `get` from the notes module.
+
+. *Set the value on the vhost* - In the sandbox's vhost configuration file, add this line to the `api` mapping, below its `target`:
++
+.com.enonic.xp.web.vhost.cfg
+[source,properties]
+----
+mapping.api.context.notes.cors.origin = https://notes.example.com
+----
++
+Everything after `context.` is the name of the attribute. The name is your choice. Starting it with the name of the API keeps it apart from attributes that XP or other apps use.
++
+The complete file now looks like this:
++
+.com.enonic.xp.web.vhost.cfg
+[source,properties]
+----
+include::../samples/vhosts/com.enonic.xp.web.vhost-final.cfg[]
+----
+
+. *Compare the two hostnames* - Call the API through the vhost, and then on `localhost`:
++
+[source,shell,{subs}]
+----
+curl -i {public-url}/1
+----
++
+[source,text]
+----
+Access-Control-Allow-Origin: https://notes.example.com
+----
++
+[source,shell,{subs}]
+----
+curl -i {api-url}/1
+----
++
+[source,text]
+----
+Access-Control-Allow-Origin: https://app.example.com
+----
++
+The request through `{public-host}` gets the value from its vhost. The request through `localhost`, whose mapping has no such attribute, gets the value from the app configuration.
+
+== The complete file
+
+After this chapter, the API implementation looks like this:
+
+.src/main/resources/apis/notes/notes.ts
+[source,typescript]
+----
+include::../samples/mounting/notes.ts[tags=**]
+----
 
 [#versions]
 == Adding a new version
@@ -150,7 +365,7 @@ The naming convention used in this tutorial:
 
 == Summary
 
-You did it! 🎉 You've built a REST API on Enonic XP that routes requests, validates input, answers on a public URL, adapts to its deployment, and can be mounted wherever it's needed.
+You did it! 🎉 You've built a REST API on Enonic XP that routes requests, validates input, adapts to its deployment, can be mounted wherever it's needed, and answers on a public URL.
 
 == Where to go next
 

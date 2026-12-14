@@ -12,8 +12,8 @@ rules that must hold even without the skill.
 ## Scope and audience
 
 The tutorial teaches HTTP functions, the request and response objects, routing with the Router library, input validation
-and status codes, router filters, vhosts, configuration, and mounting an API on the different web
-services. Readers are developers who
+and status codes, router filters, configuration, and mounting an API on the different web
+services and exposing it with a vhost. Readers are developers who
 know HTTP and are new to Enonic.
 
 Out of scope: authentication and access control (the API is open to everyone; see "Authentication is left out" below),
@@ -61,7 +61,7 @@ developer has to handle, and never present sandbox configuration as part of the 
   configuration files. Each chapter ends with "The complete file", which includes the whole sample with `tags=**`.
 - The samples and the final implementation are the same building blocks in different combinations. When changing a
   route, a filter or a helper, change it in every sample from the chapter that introduces it onwards, and in `src/`.
-  `samples/config/notes.ts` without its tag lines must be identical to `src/main/resources/apis/notes/notes.ts`.
+  `samples/mounting/notes.ts` without its tag lines must be identical to `src/main/resources/apis/notes/notes.ts`.
 - The API builds its `Location` header from `req.path`, which is correct on every mount and behind a vhost. `apiUrl()`
   is shown in `webapp/webapp.ts`, where code outside the API links to it.
 - Keep documentation, samples and application code in sync. When changing code, find every chapter that shows or explains it.

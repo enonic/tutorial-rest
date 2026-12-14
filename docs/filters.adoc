@@ -60,7 +60,7 @@ XP doesn't add CORS headers for you, so an API that browsers call from other ori
 include::../samples/filters/notes.ts[tag=cors]
 ----
 +
-For an `OPTIONS` request, the filter answers `204` itself, without calling `next`. For every other request, it adds the headers to whatever the route returns. `*` allows any origin. A later chapter makes the allowed origin configurable.
+For an `OPTIONS` request, the filter answers `204` itself, without calling `next`. For every other request, it adds the headers to whatever the route returns. `*` allows any origin. The next chapter makes the allowed origin configurable.
 
 . *Send a preflight request* - Run:
 +
@@ -164,6 +164,6 @@ include::../samples/filters/notes.ts[tags=**]
 
 == Summary
 
-You've added logging and cross-origin headers with router filters, without touching the logic of the individual routes, and made notes cacheable with an ETag. The API is still only reachable on a URL that reveals how XP is organized on the inside.
+You've added logging and cross-origin headers with router filters, without touching the logic of the individual routes, and made notes cacheable with an ETag. The allowed origin is still hard-coded to `*`.
 
-Next, you'll <<vhosts#,give the API a public URL>> with a vhost.
+Next, you'll <<configuration#,make the API configurable>> per deployment.

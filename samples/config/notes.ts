@@ -1,6 +1,5 @@
 import type { Request, Response } from '@enonic-types/core';
 import newRouter from '/lib/router';
-import { get as getContext } from '/lib/xp/context';
 import { create, get, list, remove, update } from '/lib/notes';
 
 interface NoteInput {
@@ -39,9 +38,7 @@ function parseNote(req: Request): NoteInput | string {
 
 // tag::origin[]
 function allowedOrigin(): string {
-  const attributes = getContext().attributes || {};
-  const fromVhost = attributes['notes.cors.origin'];
-  return typeof fromVhost === 'string' ? fromVhost : app.config['cors.origin'] || '*';
+  return app.config['cors.origin'] || '*';
 }
 // end::origin[]
 

@@ -25,15 +25,11 @@
       "document": "filters"
     },
     {
-      "title": "6 - Vhosts",
-      "document": "vhosts"
-    },
-    {
-      "title": "7 - Configuration",
+      "title": "6 - Configuration",
       "document": "configuration"
     },
     {
-      "title": "8 - Mounting",
+      "title": "7 - Mounting and vhosts",
       "document": "mounting"
     }
   ]
