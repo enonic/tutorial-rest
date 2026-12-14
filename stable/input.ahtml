@@ -987,17 +987,17 @@ export function all(req: Request): Response {
 <h2 id="summary"><a class="link" href="#summary">Summary</a></h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>You&#8217;ve added validation, a consistent error format, precise status codes, an update route, and filtering with query parameters. The API is still only reachable on a URL that reveals how XP is organized on the inside.</p>
+<p>You&#8217;ve added validation, a consistent error format, precise status codes, an update route, and filtering with query parameters. Each route still does all of its work itself.</p>
 </div>
 <div class="paragraph">
-<p>Next, you&#8217;ll <a href="vhosts.ahtml">give the API a public URL</a> with a vhost.</p>
+<p>Next, you&#8217;ll <a href="filters.ahtml">add behavior to every route at once</a> with filters.</p>
 </div>
 </div>
 </div>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 08:09:54 UTC
+Last updated 2026-12-14 16:20:46 UTC
 </div>
 </div>
 </body>

@@ -462,7 +462,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>In this chapter, you&#8217;ll move a setting out of the code, so it can differ between deployments: first for the app as a whole, then for a single vhost. This requires the notes API from <a href="filters.ahtml">Filters and headers</a>.</p>
+<p>In this chapter, you&#8217;ll move a setting out of the code, so it can differ between deployments: first for the app as a whole, then for a single vhost. This requires the notes API from <a href="filters.ahtml">Filters and headers</a> and the vhost from <a href="vhosts.ahtml">Exposing the API with a vhost</a>.</p>
 </div>
 </div>
 </div>
@@ -624,14 +624,14 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 </div>
 <div class="paragraph">
-<p>Like the Auth library, the Context library is part of XP, and its type definitions are already installed.</p>
+<p>The Context library is part of XP, and its type definitions are already installed.</p>
 </div>
 </li>
 <li>
 <p><strong>Start dev mode again</strong> - Run <code>enonic dev</code> and wait for <code>BUILD SUCCESSFUL</code>.</p>
 </li>
 <li>
-<p><strong>Import the function</strong> - Add this import to the API implementation, below the import from the Auth library:</p>
+<p><strong>Import the function</strong> - Add this import to the API implementation, below the import from the Router library:</p>
 <div class="listingblock">
 <div class="title">src/main/resources/apis/notes/notes.ts</div>
 <div class="content">
@@ -656,7 +656,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 </li>
 <li>
-<p><strong>Set the value on the vhost</strong> - In the sandbox&#8217;s vhost configuration file, add this line to the <code>api</code> mapping, below its <code>idProvider</code> line:</p>
+<p><strong>Set the value on the vhost</strong> - In the sandbox&#8217;s vhost configuration file, add this line to the <code>api</code> mapping, below its <code>target</code>:</p>
 <div class="listingblock">
 <div class="title">com.enonic.xp.web.vhost.cfg</div>
 <div class="content">
@@ -677,7 +677,6 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 mapping.api.host = api.example.com
 mapping.api.source = /notes
 mapping.api.target = /api/com.example.tutorial.rest:notes
-mapping.api.idProvider.system = enabled
 mapping.api.context.notes.cors.origin = https://notes.example.com
 
 mapping.localhost.host = localhost
@@ -741,7 +740,6 @@ Document the settings your app reads, with their names and defaults. The people 
 <div class="content">
 <pre class="highlight"><code class="language-typescript" data-lang="typescript">import type { Request, Response } from '@enonic-types/core';
 import newRouter from '/lib/router';
-import { getUser } from '/lib/xp/auth';
 import { get as getContext } from '/lib/xp/context';
 import { create, get, list, remove, update } from '/lib/notes';
 
@@ -803,14 +801,6 @@ router.filter((req, next) =&gt; {
     'Access-Control-Allow-Headers': 'Content-Type'
   };
   return res;
-});
-
-router.filter((req, next) =&gt; {
-  const readOnly = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
-  if (!readOnly &amp;&amp; !getUser()) {
-    return error(401, 'Log in to change notes');
-  }
-  return next(req);
 });
 
 router.get('/?', (req) =&gt; {
@@ -892,7 +882,7 @@ export function all(req: Request): Response {
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 08:09:54 UTC
+Last updated 2026-12-14 16:20:46 UTC
 </div>
 </div>
 </body>

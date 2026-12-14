@@ -520,7 +520,7 @@ allow:
 </div>
 </div>
 <div class="paragraph">
-<p><code>kind</code> tells XP that the file describes an API, and <code>title</code> and <code>description</code> are shown where APIs are listed. <code>mount</code> lists where XP serves the API. An API is mounted nowhere by default, and <code>web</code> mounts it on the <code>/api</code> service. <code>allow</code> lists who may call the API, and is required. The role <code>system.everyone</code> includes callers who aren&#8217;t logged in.</p>
+<p><code>kind</code> tells XP that the file describes an API, and <code>title</code> and <code>description</code> are shown where APIs are listed. <code>mount</code> lists where XP serves the API. An API is mounted nowhere by default, and <code>web</code> mounts it on the <code>/api</code> service. <code>allow</code> lists who may call the API, and is required. The role <code>system.everyone</code> includes callers who aren&#8217;t logged in, and the API stays open to everyone throughout this tutorial.</p>
 </div>
 </li>
 </ol>
@@ -827,7 +827,7 @@ Content-Length: 45
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 08:09:54 UTC
+Last updated 2026-12-14 16:20:46 UTC
 </div>
 </div>
 </body>

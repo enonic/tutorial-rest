@@ -452,11 +452,6 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#task_allow_cross_origin_requests">Task: Allow cross-origin requests</a></li>
 </ul>
 </li>
-<li><a href="#access_check_in_one_place">Access check in one place</a>
-<ul class="sectlevel2">
-<li><a href="#task_move_the_access_check_into_a_filter">Task: Move the access check into a filter</a></li>
-</ul>
-</li>
 <li><a href="#caching">Caching</a>
 <ul class="sectlevel2">
 <li><a href="#task_make_notes_cacheable">Task: Make notes cacheable</a></li>
@@ -471,7 +466,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>In this chapter, you&#8217;ll use router filters to add behavior to every route in one place: logging, cross-origin headers, and the access check. You&#8217;ll also make notes cacheable. This requires the notes API from <a href="access.ahtml">Controlling access</a>.</p>
+<p>In this chapter, you&#8217;ll use router filters to add behavior to every route in one place: logging and cross-origin headers. You&#8217;ll also make notes cacheable. This requires the notes API from <a href="input.ahtml">Handling input and errors</a>.</p>
 </div>
 </div>
 </div>
@@ -522,9 +517,9 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p><strong>Call the API</strong> - Run a few requests:</p>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-shell" data-lang="shell">curl http://api.example.com:8080/notes
-curl http://api.example.com:8080/notes/1
-curl http://api.example.com:8080/notes/99</code></pre>
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl http://localhost:8080/api/com.example.tutorial.rest:notes
+curl http://localhost:8080/api/com.example.tutorial.rest:notes/1
+curl http://localhost:8080/api/com.example.tutorial.rest:notes/99</code></pre>
 </div>
 </div>
 </li>
@@ -532,9 +527,9 @@ curl http://api.example.com:8080/notes/99</code></pre>
 <p><strong>Read the log</strong> - The sandbox log has a line for each request:</p>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-text" data-lang="text">INFO  com.example.tutorial.rest - (/apis/notes/notes.js) GET /notes -&gt; 200 (3 ms)
-INFO  com.example.tutorial.rest - (/apis/notes/notes.js) GET /notes/1 -&gt; 200 (0 ms)
-INFO  com.example.tutorial.rest - (/apis/notes/notes.js) GET /notes/99 -&gt; 404 (1 ms)</code></pre>
+<pre class="highlight"><code class="language-text" data-lang="text">INFO  com.example.tutorial.rest - (/apis/notes/notes.js) GET /api/com.example.tutorial.rest:notes -&gt; 200 (1 ms)
+INFO  com.example.tutorial.rest - (/apis/notes/notes.js) GET /api/com.example.tutorial.rest:notes/1 -&gt; 200 (10 ms)
+INFO  com.example.tutorial.rest - (/apis/notes/notes.js) GET /api/com.example.tutorial.rest:notes/99 -&gt; 404 (2 ms)</code></pre>
 </div>
 </div>
 </li>
@@ -574,14 +569,14 @@ INFO  com.example.tutorial.rest - (/apis/notes/notes.js) GET /notes/99 -&gt; 404
 </div>
 </div>
 <div class="paragraph">
-<p>For an <code>OPTIONS</code> request, the filter answers <code>204</code> itself, without calling <code>next</code>. For every other request, it adds the headers to whatever the route returns. <code>*</code> allows any origin. The next chapter makes the allowed origin configurable.</p>
+<p>For an <code>OPTIONS</code> request, the filter answers <code>204</code> itself, without calling <code>next</code>. For every other request, it adds the headers to whatever the route returns. <code>*</code> allows any origin. A later chapter makes the allowed origin configurable.</p>
 </div>
 </li>
 <li>
 <p><strong>Send a preflight request</strong> - Run:</p>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i -X OPTIONS http://api.example.com:8080/notes \
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i -X OPTIONS http://localhost:8080/api/com.example.tutorial.rest:notes \
   -H "Origin: https://app.example.com" \
   -H "Access-Control-Request-Method: POST"</code></pre>
 </div>
@@ -604,81 +599,10 @@ Access-Control-Allow-Origin: *</code></pre>
 <i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-This setup lets pages on other origins read notes, but not log in. Sending cookies across origins requires naming one specific origin and adding the <code>Access-Control-Allow-Credentials</code> header, and has security implications of its own.
+<code>*</code> suits an API that is open to everyone, like this one. An API that identifies its callers with cookies has to name one specific origin and add the <code>Access-Control-Allow-Credentials</code> header, which has security implications of its own.
 </td>
 </tr>
 </table>
-</div>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="access_check_in_one_place"><a class="link" href="#access_check_in_one_place">Access check in one place</a></h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>In the previous chapter, you added the same check to three routes. A filter can make that decision once, for all current and future routes.</p>
-</div>
-<div class="sect2">
-<h3 id="task_move_the_access_check_into_a_filter"><a class="link" href="#task_move_the_access_check_into_a_filter">Task: Move the access check into a filter</a></h3>
-<div class="olist arabic">
-<ol class="arabic">
-<li>
-<p><strong>Add the filter</strong> - Add the following below the CORS filter:</p>
-<div class="listingblock">
-<div class="title">src/main/resources/apis/notes/notes.ts</div>
-<div class="content">
-<pre class="highlight"><code class="language-typescript" data-lang="typescript">router.filter((req, next) =&gt; {
-  const readOnly = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
-  if (!readOnly &amp;&amp; !getUser()) {
-    return error(401, 'Log in to change notes');
-  }
-  return next(req);
-});</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Requests that only read pass through. Any other request without a logged-in user is stopped with <code>401</code>.</p>
-</div>
-<div class="paragraph">
-<p>The order of the filters matters. Because this filter is added after the CORS filter, its <code>401</code> response passes back through the CORS filter and gets the CORS headers, so a web page can read the error.</p>
-</div>
-</li>
-<li>
-<p><strong>Remove the checks from the routes</strong> - Delete the <code>requireUser</code> function, and remove these four lines from the <code>POST</code>, <code>PUT</code>, and <code>DELETE</code> routes:</p>
-<div class="listingblock">
-<div class="title">src/main/resources/apis/notes/notes.ts</div>
-<div class="content">
-<pre class="highlight"><code class="language-typescript" data-lang="typescript">  const denied = requireUser();
-  if (denied) {
-    return denied;
-  }</code></pre>
-</div>
-</div>
-</li>
-<li>
-<p><strong>Verify that writing is still protected</strong> - Run:</p>
-<div class="listingblock">
-<div class="content">
-<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i -X DELETE http://api.example.com:8080/notes/1</code></pre>
-</div>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlight"><code class="language-text" data-lang="text">HTTP/1.1 401 Unauthorized
-Content-Type: application/json
-Access-Control-Allow-Headers: Content-Type
-Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
-Access-Control-Allow-Origin: *
-Content-Length: 59
-
-{"error":{"status":401,"message":"Log in to change notes"}}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>With <code>-b cookies.txt</code> added, the same request deletes the note.</p>
-</div>
-</li>
-</ol>
 </div>
 </div>
 </div>
@@ -732,7 +656,7 @@ Content-Length: 59
 <p><strong>Read a note</strong> - Run:</p>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://api.example.com:8080/notes/1</code></pre>
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://localhost:8080/api/com.example.tutorial.rest:notes/1</code></pre>
 </div>
 </div>
 <div class="listingblock">
@@ -743,10 +667,10 @@ Access-Control-Allow-Headers: Content-Type
 Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
 Access-Control-Allow-Origin: *
 Cache-Control: private, max-age=0, must-revalidate
-ETag: "1-1797064780536"
+ETag: "1-1797259113271"
 Content-Length: 162
 
-{"id":"1","title":"Welcome","content":"This note was created when the app started.","createdAt":"2026-12-12T08:39:40.536Z","updatedAt":"2026-12-12T08:39:40.536Z"}</code></pre>
+{"id":"1","title":"Welcome","content":"This note was created when the app started.","createdAt":"2026-12-14T14:38:33.271Z","updatedAt":"2026-12-14T14:38:33.271Z"}</code></pre>
 </div>
 </div>
 </li>
@@ -754,7 +678,7 @@ Content-Length: 162
 <p><strong>Ask again with the ETag</strong> - Copy the <code>ETag</code> value from your own response, including the quotes, into this command:</p>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://api.example.com:8080/notes/1 -H 'If-None-Match: "1-1797064780536"'</code></pre>
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://localhost:8080/api/com.example.tutorial.rest:notes/1 -H 'If-None-Match: "1-1797259113271"'</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -767,16 +691,16 @@ Access-Control-Allow-Headers: Content-Type
 Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
 Access-Control-Allow-Origin: *
 Cache-Control: private, max-age=0, must-revalidate
-ETag: "1-1797064780536"
+ETag: "1-1797259113271"
 Content-Length: 0</code></pre>
 </div>
 </div>
 </li>
 <li>
-<p><strong>Change the note and ask once more</strong> - Update the note as a logged-in user, then repeat the previous command with the old ETag:</p>
+<p><strong>Change the note and ask once more</strong> - Update the note, then repeat the previous command with the old ETag:</p>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-shell" data-lang="shell">curl -b cookies.txt -X PUT http://api.example.com:8080/notes/1 \
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl -X PUT http://localhost:8080/api/com.example.tutorial.rest:notes/1 \
   -H "Content-Type: application/json" \
   -d '{"title":"Welcome back"}'</code></pre>
 </div>
@@ -801,7 +725,6 @@ Content-Length: 0</code></pre>
 <div class="content">
 <pre class="highlight"><code class="language-typescript" data-lang="typescript">import type { Request, Response } from '@enonic-types/core';
 import newRouter from '/lib/router';
-import { getUser } from '/lib/xp/auth';
 import { create, get, list, remove, update } from '/lib/notes';
 
 interface NoteInput {
@@ -856,14 +779,6 @@ router.filter((req, next) =&gt; {
     'Access-Control-Allow-Headers': 'Content-Type'
   };
   return res;
-});
-
-router.filter((req, next) =&gt; {
-  const readOnly = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
-  if (!readOnly &amp;&amp; !getUser()) {
-    return error(401, 'Log in to change notes');
-  }
-  return next(req);
 });
 
 router.get('/?', (req) =&gt; {
@@ -935,17 +850,17 @@ export function all(req: Request): Response {
 <h2 id="summary"><a class="link" href="#summary">Summary</a></h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>You&#8217;ve added logging, cross-origin headers, and a shared access check with router filters, without touching the logic of the individual routes, and made notes cacheable with an ETag. The allowed origin is still hard-coded to <code>*</code>.</p>
+<p>You&#8217;ve added logging and cross-origin headers with router filters, without touching the logic of the individual routes, and made notes cacheable with an ETag. The API is still only reachable on a URL that reveals how XP is organized on the inside.</p>
 </div>
 <div class="paragraph">
-<p>Next, you&#8217;ll <a href="configuration.ahtml">make the API configurable</a> per deployment.</p>
+<p>Next, you&#8217;ll <a href="vhosts.ahtml">give the API a public URL</a> with a vhost.</p>
 </div>
 </div>
 </div>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 08:09:54 UTC
+Last updated 2026-12-14 16:20:46 UTC
 </div>
 </div>
 </body>

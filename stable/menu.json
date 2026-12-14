@@ -21,23 +21,19 @@
       "document": "input"
     },
     {
-      "title": "5 - Vhosts",
-      "document": "vhosts"
-    },
-    {
-      "title": "6 - Access control",
-      "document": "access"
-    },
-    {
-      "title": "7 - Filters and headers",
+      "title": "5 - Filters and headers",
       "document": "filters"
     },
     {
-      "title": "8 - Configuration",
+      "title": "6 - Vhosts",
+      "document": "vhosts"
+    },
+    {
+      "title": "7 - Configuration",
       "document": "configuration"
     },
     {
-      "title": "9 - Mounting",
+      "title": "8 - Mounting",
       "document": "mounting"
     }
   ]

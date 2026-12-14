@@ -499,13 +499,10 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p>Validate <a href="input.ahtml">input</a> and answer with meaningful status codes</p>
 </li>
 <li>
-<p>Expose the API on a public URL with a <a href="vhosts.ahtml">vhost</a></p>
-</li>
-<li>
-<p><a href="access.ahtml">Control</a> who can call the API</p>
-</li>
-<li>
 <p>Add logging, cross-origin headers, and caching with <a href="filters.ahtml">filters</a></p>
+</li>
+<li>
+<p>Expose the API on a public URL with a <a href="vhosts.ahtml">vhost</a></p>
 </li>
 <li>
 <p>Adapt the API to each deployment with <a href="configuration.ahtml">configuration</a></p>
@@ -516,7 +513,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </ul>
 </div>
 <div class="paragraph">
-<p>The API has no user interface. Each chapter ends with requests you run from a terminal.</p>
+<p>The API has no user interface, and it is open to everyone: authentication is not part of this tutorial. Each chapter ends with requests you run from a terminal.</p>
 </div>
 <div class="admonitionblock note">
 <table>
@@ -611,7 +608,7 @@ Throughout this tutorial, "XP" refers to "Enonic XP", the platform behind Enonic
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 08:09:54 UTC
+Last updated 2026-12-14 16:20:46 UTC
 </div>
 </div>
 </body>

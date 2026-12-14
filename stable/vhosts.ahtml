@@ -457,7 +457,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>In this chapter, you&#8217;ll map a hostname to the API, so clients call a clean URL instead of XP&#8217;s internal path. This requires the notes API from <a href="input.ahtml">Handling input and errors</a>.</p>
+<p>In this chapter, you&#8217;ll map a hostname to the API, so clients call a clean URL instead of XP&#8217;s internal path. This requires the notes API from <a href="filters.ahtml">Filters and headers</a>.</p>
 </div>
 </div>
 </div>
@@ -468,7 +468,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p>The URL you&#8217;ve used so far, <code>/api/com.example.tutorial.rest:notes</code>, is how XP addresses the API internally. It&#8217;s long, and it reveals the name of the app. A <em>vhost</em> (virtual host) maps a hostname and a path on the outside to a path inside XP. With a vhost, clients can call <code>api.example.com/notes</code> instead.</p>
 </div>
 <div class="paragraph">
-<p>Vhosts are not part of your app. They are configured on each XP instance, by whoever deploys and operates it, and the same app is typically exposed in different ways in development, test, and production. As a developer you still need to understand them, because the vhost a request arrives through decides three things your code depends on:</p>
+<p>Vhosts are not part of your app. They are configured on each XP instance, by whoever deploys and operates it, and the same app is typically exposed in different ways in development, test, and production. As a developer you still need to understand them, because the vhost a request arrives through decides things your code depends on:</p>
 </div>
 <div class="ulist">
 <ul>
@@ -476,15 +476,12 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p>The public URL of the API, and with that the links the API should return</p>
 </li>
 <li>
-<p>Which <a href="access.ahtml">login methods</a> are available to its callers</p>
-</li>
-<li>
 <p>Any <a href="configuration.ahtml">settings</a> that apply to that hostname only</p>
 </li>
 </ul>
 </div>
 <div class="paragraph">
-<p>That is why this tutorial sets up a vhost in your sandbox now: several of the remaining chapters behave differently with and without one.</p>
+<p>That is why this tutorial sets up a vhost in your sandbox: you can see both effects for yourself.</p>
 </div>
 <div class="paragraph">
 <p>A vhost mapping has a name of your choice and these main properties:</p>
@@ -515,7 +512,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>idProvider</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">The ID providers that are available for login. Covered in the next chapter</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The ID providers that are available for login on that hostname</p></td>
 </tr>
 </tbody>
 </table>
@@ -555,7 +552,7 @@ mapping.localhost.idProvider.system = default</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>The <code>api</code> mapping sends requests for <code>api.example.com/notes</code> to the notes API. The <code>localhost</code> mapping keeps everything else in XP available on <code>localhost</code>, as before. Its <code>idProvider</code> line keeps the login to the admin console working, and is explained in the next chapter.</p>
+<p>The <code>api</code> mapping sends requests for <code>api.example.com/notes</code> to the notes API. The <code>localhost</code> mapping keeps everything else in XP available on <code>localhost</code>, as before. Its <code>idProvider</code> line keeps the login to the admin console working.</p>
 </div>
 <div class="admonitionblock important">
 <table>
@@ -622,12 +619,12 @@ If you&#8217;d rather not change the hosts file, add <code>--resolve api.example
 <p><strong>Call the API on its new URL</strong> - Run:</p>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-shell" data-lang="shell">curl http://api.example.com:8080/notes/1</code></pre>
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl http://api.example.com:8080/notes/2</code></pre>
 </div>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-json" data-lang="json">{"id":"1","title":"Welcome","content":"This note was created when the app started.","createdAt":"2026-12-12T08:38:50.412Z","updatedAt":"2026-12-12T08:38:50.412Z"}</code></pre>
+<pre class="highlight"><code class="language-json" data-lang="json">{"id":"2","title":"Groceries","content":"Milk, bread and coffee.","createdAt":"2026-12-14T14:38:33.273Z","updatedAt":"2026-12-14T14:38:33.273Z"}</code></pre>
 </div>
 </div>
 </li>
@@ -644,10 +641,13 @@ If you&#8217;d rather not change the hosts file, add <code>--resolve api.example
 <div class="content">
 <pre class="highlight"><code class="language-text" data-lang="text">HTTP/1.1 201 Created
 Content-Type: application/json
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Origin: *
 Location: /notes/3
 Content-Length: 133
 
-{"id":"3","title":"Call mom","content":"Sunday at six","createdAt":"2026-12-12T08:38:50.444Z","updatedAt":"2026-12-12T08:38:50.444Z"}</code></pre>
+{"id":"3","title":"Call mom","content":"Sunday at six","createdAt":"2026-12-14T14:38:41.568Z","updatedAt":"2026-12-14T14:38:41.568Z"}</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -674,7 +674,7 @@ Content-Length: 0</code></pre>
 </ol>
 </div>
 <div class="paragraph">
-<p>The API has the same routes on both URLs. From here on, the tutorial uses <code><a href="http://api.example.com:8080/notes" class="bare">http://api.example.com:8080/notes</a></code>.</p>
+<p>The API has the same routes and filters on both URLs.</p>
 </div>
 <div class="admonitionblock note">
 <table>
@@ -695,17 +695,17 @@ In a real deployment, the hostname is a domain you own, a load balancer or proxy
 <h2 id="summary"><a class="link" href="#summary">Summary</a></h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>You&#8217;ve mapped <code>api.example.com/notes</code> to the notes API with a vhost, seen that the API&#8217;s links follow the public URL, and confirmed that nothing else in XP is exposed on that hostname. Anyone who can reach the API can still change or delete every note.</p>
+<p>You&#8217;ve mapped <code>api.example.com/notes</code> to the notes API with a vhost, seen that the API&#8217;s links follow the public URL, and confirmed that nothing else in XP is exposed on that hostname. The allowed origin for cross-origin requests is still hard-coded to <code>*</code>.</p>
 </div>
 <div class="paragraph">
-<p>Next, you&#8217;ll <a href="access.ahtml">control who can call the API</a>.</p>
+<p>Next, you&#8217;ll <a href="configuration.ahtml">make the API configurable</a> per deployment.</p>
 </div>
 </div>
 </div>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 08:09:54 UTC
+Last updated 2026-12-14 16:20:46 UTC
 </div>
 </div>
 </body>

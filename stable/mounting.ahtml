@@ -552,7 +552,7 @@ apis:
 </ol>
 </div>
 <div class="paragraph">
-<p>The API now answers in two places, with the same routes, filters, and access rules in both. The <code>/api</code> mount is still there, because the API descriptor still lists <code>web</code> under <code>mount</code>.</p>
+<p>The API now answers in two places, with the same routes and filters in both. The <code>/api</code> mount is still there, because the API descriptor still lists <code>web</code> under <code>mount</code>.</p>
 </div>
 </div>
 </div>
@@ -723,7 +723,7 @@ export function GET(): Response {
 <h2 id="summary"><a class="link" href="#summary">Summary</a></h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>You did it! 🎉 You&#8217;ve built a REST API on Enonic XP that routes requests, validates input, answers on a public URL, controls access, adapts to its deployment, and can be mounted wherever it&#8217;s needed.</p>
+<p>You did it! 🎉 You&#8217;ve built a REST API on Enonic XP that routes requests, validates input, answers on a public URL, adapts to its deployment, and can be mounted wherever it&#8217;s needed.</p>
 </div>
 </div>
 </div>
@@ -754,7 +754,7 @@ export function GET(): Response {
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 08:09:54 UTC
+Last updated 2026-12-14 16:20:46 UTC
 </div>
 </div>
 </body>
