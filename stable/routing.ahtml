@@ -642,6 +642,9 @@ export function remove(id: string): boolean {
 <div class="paragraph">
 <p>The module keeps the notes in memory and creates two sample notes when it loads. It also has an <code>update</code> function, which you&#8217;ll use in the next chapter.</p>
 </div>
+<div class="paragraph">
+<p>The IDs are a simple counter, which keeps the examples easy to follow. A real API should use IDs that can&#8217;t be guessed, such as the ones XP generates when the notes are stored as nodes.</p>
+</div>
 </li>
 </ol>
 </div>
@@ -959,7 +962,7 @@ export function all(req: Request): Response {
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 16:20:46 UTC
+Last updated 2026-12-14 22:25:01 UTC
 </div>
 </div>
 </body>

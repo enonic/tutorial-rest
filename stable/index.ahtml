@@ -452,7 +452,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>This step-by-step tutorial shows how to build a REST API on Enonic XP. Starting from an empty app, you&#8217;ll declare an API, route requests to the functions that handle them, secure it, and make it available on a public URL.</p>
+<p>In this tutorial, you&#8217;ll build a REST API for managing notes on Enonic XP, step by step, starting from an empty app.</p>
 </div>
 </div>
 </div>
@@ -460,10 +460,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <h2 id="intro"><a class="link" href="#intro">Intro</a></h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Enonic XP runs your server-side TypeScript in response to HTTP requests. A function that handles a request is called an HTTP function, and the same request and response model applies wherever XP serves it: as a standalone API, in a webapp, on a site, or in the admin console.</p>
-</div>
-<div class="paragraph">
-<p>In this tutorial, you&#8217;ll build an API for managing notes. When you are done, it answers requests like this one:</p>
+<p>The notes API lets clients list, create, read, update, and delete notes over HTTP, with JSON going in and out. When you are done, it answers requests like this one:</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -482,7 +479,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 </div>
 <div class="paragraph">
-<p>You will complete the following steps:</p>
+<p>You&#8217;ll write the API in TypeScript, and XP runs it on the server. Along the way, you will:</p>
 </div>
 <div class="ulist">
 <ul>
@@ -608,7 +605,7 @@ Throughout this tutorial, "XP" refers to "Enonic XP", the platform behind Enonic
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 16:20:46 UTC
+Last updated 2026-12-14 22:25:01 UTC
 </div>
 </div>
 </body>
