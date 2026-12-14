@@ -2,7 +2,7 @@
 include::.variables.adoc[]
 :toc: right
 
-In this chapter, you'll move a setting out of the code, so it can differ between deployments: first for the app as a whole, then for a single vhost. This requires the notes API from <<filters#,Filters and headers>>.
+In this chapter, you'll move a setting out of the code, so it can differ between deployments: first for the app as a whole, then for a single vhost. This requires the notes API from <<filters#,Filters and headers>> and the vhost from <<vhosts#,Exposing the API with a vhost>>.
 
 == Settings that belong to the deployment
 
@@ -94,11 +94,11 @@ A vhost mapping can carry values of its own, as `context` properties. XP adds th
   include xplibs.context
 ----
 +
-Like the Auth library, the Context library is part of XP, and its type definitions are already installed.
+The Context library is part of XP, and its type definitions are already installed.
 
 . *Start dev mode again* - Run `enonic dev` and wait for `BUILD SUCCESSFUL`.
 
-. *Import the function* - Add this import to the API implementation, below the import from the Auth library:
+. *Import the function* - Add this import to the API implementation, below the import from the Router library:
 +
 .src/main/resources/apis/notes/notes.ts
 [source,typescript]
@@ -116,7 +116,7 @@ include::../samples/config/notes.ts[tag=origin]
 +
 The function looks for the setting in three places, from the most specific to the least: the vhost, the app configuration, and the default in the code. The library's `get` function is imported under the name `getContext`, because the file already imports a `get` from the notes module.
 
-. *Set the value on the vhost* - In the sandbox's vhost configuration file, add this line to the `api` mapping, below its `idProvider` line:
+. *Set the value on the vhost* - In the sandbox's vhost configuration file, add this line to the `api` mapping, below its `target`:
 +
 .com.enonic.xp.web.vhost.cfg
 [source,properties]

@@ -257,6 +257,6 @@ include::../samples/input/notes.ts[tags=**]
 
 == Summary
 
-You've added validation, a consistent error format, precise status codes, an update route, and filtering with query parameters. The API is still only reachable on a URL that reveals how XP is organized on the inside.
+You've added validation, a consistent error format, precise status codes, an update route, and filtering with query parameters. Each route still does all of its work itself.
 
-Next, you'll <<vhosts#,give the API a public URL>> with a vhost.
+Next, you'll <<filters#,add behavior to every route at once>> with filters.

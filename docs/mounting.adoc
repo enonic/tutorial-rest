@@ -47,7 +47,7 @@ curl {xp-url}/webapp/{app-name-full}/_/{app-name-full}:notes/1
 {"id":"1","title":"Welcome","content":"This note was created when the app started.","createdAt":"2026-12-12T08:45:05.302Z","updatedAt":"2026-12-12T08:45:05.302Z"}
 ----
 
-The API now answers in two places, with the same routes, filters, and access rules in both. The `/api` mount is still there, because the API descriptor still lists `web` under `mount`.
+The API now answers in two places, with the same routes and filters in both. The `/api` mount is still there, because the API descriptor still lists `web` under `mount`.
 
 == Linking to an API
 
@@ -150,7 +150,7 @@ The naming convention used in this tutorial:
 
 == Summary
 
-You did it! 🎉 You've built a REST API on Enonic XP that routes requests, validates input, answers on a public URL, controls access, adapts to its deployment, and can be mounted wherever it's needed.
+You did it! 🎉 You've built a REST API on Enonic XP that routes requests, validates input, answers on a public URL, adapts to its deployment, and can be mounted wherever it's needed.
 
 == Where to go next
 

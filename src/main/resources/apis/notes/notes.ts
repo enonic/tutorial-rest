@@ -1,6 +1,5 @@
 import type { Request, Response } from '@enonic-types/core';
 import newRouter from '/lib/router';
-import { getUser } from '/lib/xp/auth';
 import { get as getContext } from '/lib/xp/context';
 import { create, get, list, remove, update } from '/lib/notes';
 
@@ -62,14 +61,6 @@ router.filter((req, next) => {
     'Access-Control-Allow-Headers': 'Content-Type'
   };
   return res;
-});
-
-router.filter((req, next) => {
-  const readOnly = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
-  if (!readOnly && !getUser()) {
-    return error(401, 'Log in to change notes');
-  }
-  return next(req);
 });
 
 router.get('/?', (req) => {

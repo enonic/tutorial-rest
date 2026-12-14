@@ -33,7 +33,7 @@ When an API later has to change in a way that breaks existing clients, the new v
 include::../src/main/resources/apis/notes/notes.yaml[]
 ----
 +
-`kind` tells XP that the file describes an API, and `title` and `description` are shown where APIs are listed. `mount` lists where XP serves the API. An API is mounted nowhere by default, and `web` mounts it on the `/api` service. `allow` lists who may call the API, and is required. The role `system.everyone` includes callers who aren't logged in.
+`kind` tells XP that the file describes an API, and `title` and `description` are shown where APIs are listed. `mount` lists where XP serves the API. An API is mounted nowhere by default, and `web` mounts it on the `/api` service. `allow` lists who may call the API, and is required. The role `system.everyone` includes callers who aren't logged in, and the API stays open to everyone throughout this tutorial.
 
 The descriptor alone doesn't answer any requests. For that, the API needs an implementation.
 

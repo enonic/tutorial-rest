@@ -2,19 +2,18 @@
 include::.variables.adoc[]
 :toc: right
 
-In this chapter, you'll map a hostname to the API, so clients call a clean URL instead of XP's internal path. This requires the notes API from <<input#,Handling input and errors>>.
+In this chapter, you'll map a hostname to the API, so clients call a clean URL instead of XP's internal path. This requires the notes API from <<filters#,Filters and headers>>.
 
 == Vhosts
 
 The URL you've used so far, `/api/{app-name-full}:notes`, is how XP addresses the API internally. It's long, and it reveals the name of the app. A _vhost_ (virtual host) maps a hostname and a path on the outside to a path inside XP. With a vhost, clients can call `{public-host}/notes` instead.
 
-Vhosts are not part of your app. They are configured on each XP instance, by whoever deploys and operates it, and the same app is typically exposed in different ways in development, test, and production. As a developer you still need to understand them, because the vhost a request arrives through decides three things your code depends on:
+Vhosts are not part of your app. They are configured on each XP instance, by whoever deploys and operates it, and the same app is typically exposed in different ways in development, test, and production. As a developer you still need to understand them, because the vhost a request arrives through decides things your code depends on:
 
 * The public URL of the API, and with that the links the API should return
-* Which <<access#,login methods>> are available to its callers
 * Any <<configuration#,settings>> that apply to that hostname only
 
-That is why this tutorial sets up a vhost in your sandbox now: several of the remaining chapters behave differently with and without one.
+That is why this tutorial sets up a vhost in your sandbox: you can see both effects for yourself.
 
 A vhost mapping has a name of your choice and these main properties:
 
@@ -24,7 +23,7 @@ A vhost mapping has a name of your choice and these main properties:
 |`host` |The hostname the mapping applies to
 |`source` |The start of the path in the incoming request
 |`target` |The path inside XP that `source` is replaced with
-|`idProvider` |The ID providers that are available for login. Covered in the next chapter
+|`idProvider` |The ID providers that are available for login on that hostname
 |===
 
 The {platform-docs}/config/vhosts[vhost reference] describes the rest.
@@ -48,7 +47,7 @@ On Windows, `~` is your user folder, such as `C:\Users\<name>`.
 include::../samples/vhosts/com.enonic.xp.web.vhost.cfg[]
 ----
 +
-The `api` mapping sends requests for `{public-host}/notes` to the notes API. The `localhost` mapping keeps everything else in XP available on `localhost`, as before. Its `idProvider` line keeps the login to the admin console working, and is explained in the next chapter.
+The `api` mapping sends requests for `{public-host}/notes` to the notes API. The `localhost` mapping keeps everything else in XP available on `localhost`, as before. Its `idProvider` line keeps the login to the admin console working.
 +
 IMPORTANT: As soon as vhosts are enabled, XP only answers requests that match a mapping. Without the `localhost` mapping, you would lose access to the admin console and to the `/api` service.
 
@@ -80,12 +79,12 @@ TIP: If you'd rather not change the hosts file, add `--resolve {public-host}:808
 +
 [source,shell,{subs}]
 ----
-curl {public-url}/1
+curl {public-url}/2
 ----
 +
 [source,json]
 ----
-{"id":"1","title":"Welcome","content":"This note was created when the app started.","createdAt":"2026-12-12T08:38:50.412Z","updatedAt":"2026-12-12T08:38:50.412Z"}
+{"id":"2","title":"Groceries","content":"Milk, bread and coffee.","createdAt":"2026-12-14T14:38:33.273Z","updatedAt":"2026-12-14T14:38:33.273Z"}
 ----
 
 . *Create a note* - Run:
@@ -101,10 +100,13 @@ curl -i -X POST {public-url} \
 ----
 HTTP/1.1 201 Created
 Content-Type: application/json
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Origin: *
 Location: /notes/3
 Content-Length: 133
 
-{"id":"3","title":"Call mom","content":"Sunday at six","createdAt":"2026-12-12T08:38:50.444Z","updatedAt":"2026-12-12T08:38:50.444Z"}
+{"id":"3","title":"Call mom","content":"Sunday at six","createdAt":"2026-12-14T14:38:41.568Z","updatedAt":"2026-12-14T14:38:41.568Z"}
 ----
 +
 The `Location` header is now `/notes/3`. Behind a vhost, `req.path` holds the public path, not the internal one, so the links the API returns match the URL the client used.
@@ -124,12 +126,12 @@ Content-Length: 0
 +
 Only the notes API is exposed on `{public-host}`. The admin console and the other APIs are still available on `localhost`.
 
-The API has the same routes on both URLs. From here on, the tutorial uses `{public-url}`.
+The API has the same routes and filters on both URLs.
 
 NOTE: In a real deployment, the hostname is a domain you own, a load balancer or proxy in front of XP handles HTTPS, and the vhost configuration is part of the environment rather than something you edit by hand.
 
 == Summary
 
-You've mapped `{public-host}/notes` to the notes API with a vhost, seen that the API's links follow the public URL, and confirmed that nothing else in XP is exposed on that hostname. Anyone who can reach the API can still change or delete every note.
+You've mapped `{public-host}/notes` to the notes API with a vhost, seen that the API's links follow the public URL, and confirmed that nothing else in XP is exposed on that hostname. The allowed origin for cross-origin requests is still hard-coded to `*`.
 
-Next, you'll <<access#,control who can call the API>>.
+Next, you'll <<configuration#,make the API configurable>> per deployment.

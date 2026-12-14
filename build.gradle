@@ -11,7 +11,7 @@ dependencies {
   include xplibs.admin
   // include xplibs.app
   // include xplibs.auditlog
-  include xplibs.auth
+  // include xplibs.auth
   // include xplibs.cluster
   // include xplibs.common
   // include xplibs.content

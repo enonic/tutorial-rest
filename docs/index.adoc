@@ -32,13 +32,12 @@ You will complete the following steps:
 * Declare your <<api#,first API>> and answer its requests
 * <<routing#,Route>> several URLs and HTTP methods to the right function with the Router library
 * Validate <<input#,input>> and answer with meaningful status codes
-* Expose the API on a public URL with a <<vhosts#,vhost>>
-* <<access#,Control>> who can call the API
 * Add logging, cross-origin headers, and caching with <<filters#,filters>>
+* Expose the API on a public URL with a <<vhosts#,vhost>>
 * Adapt the API to each deployment with <<configuration#,configuration>>
 * <<mounting#,Mount>> the same API on different XP web services, and plan for new versions
 
-The API has no user interface. Each chapter ends with requests you run from a terminal.
+The API has no user interface, and it is open to everyone: authentication is not part of this tutorial. Each chapter ends with requests you run from a terminal.
 
 NOTE: A REST API maps URLs and HTTP methods to operations. If your clients would rather ask for exactly the fields they need in one request, the {graphql-tutorial}[GraphQL API tutorial] builds the same kind of API with GraphQL instead.
 

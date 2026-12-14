@@ -12,11 +12,12 @@ rules that must hold even without the skill.
 ## Scope and audience
 
 The tutorial teaches HTTP functions, the request and response objects, routing with the Router library, input validation
-and status codes, vhosts, access control, router filters, configuration, and mounting an API on the different web
+and status codes, router filters, vhosts, configuration, and mounting an API on the different web
 services. Readers are developers who
 know HTTP and are new to Enonic.
 
-Out of scope: serving static assets and building a user interface, GraphQL (covered by the GraphQL API tutorial at
+Out of scope: authentication and access control (the API is open to everyone; see "Authentication is left out" below),
+serving static assets and building a user interface, GraphQL (covered by the GraphQL API tutorial at
 https://developer.enonic.com/learn/building-a-graphql-api), and server-sent events and WebSockets. Library and platform
 details belong to the reference documentation, which chapters link to instead of repeating.
 
@@ -48,9 +49,8 @@ mounting chapter but not built.
 
 Vhosts, the app configuration file and vhost context values are set per XP instance by whoever deploys the app, not by
 the app. The tutorial still has the reader configure them in the sandbox, because they change what the code sees: the
-public path in `req.path`, which ID providers can log in, whether a refused request gets the login page, and the context
-attributes. Keep that framing: say what the deployment decides and what the developer has to handle, and never present
-sandbox configuration as part of the app.
+public path in `req.path` and the context attributes. Keep that framing: say what the deployment decides and what the
+developer has to handle, and never present sandbox configuration as part of the app.
 
 ## How the repository is built
 
@@ -93,14 +93,6 @@ Each of these was observed while the app was built in a sandbox with XP 8.1.4, R
 - **The body is only a string for non-form content types.** `curl -d` without `Content-Type: application/json` sends a
   form, and `req.body` is then undefined. Repeated query parameters arrive as an array.
 - **An uncaught exception becomes a 500** with the error message in a JSON body.
-- **A request refused by `allow` gets a JSON 401.** A 401 or 403 returned by the function for an anonymous request is
-  replaced by the login page of the vhost's default ID provider. Without vhosts enabled, that is every request to
-  `localhost`. A vhost with `idProvider.system = enabled` leaves the response alone.
-- **The Users tool steps in the access chapter are not verified in a browser.** The tutorial was tested with a user
-  created from code.
-- **Basic auth is only accepted on the management endpoint.** On the web endpoint, `curl` logs in by posting
-  `{"action":"login","user":"…","password":"…"}` to `+/_/idprovider/system+` and keeping the session cookie. Behind a vhost
-  the login URL is below the vhost's source, such as `+/notes/_/idprovider/system+`.
 - **The management mount does not work with the router.** On port 4848 `req.contextPath` is `/api/<app>:<api>` while
   the path is `/<app>:<api>`, so no route matches.
 - **A webapp descriptor alone mounts the API.** No `webapp.ts` is needed.
@@ -108,8 +100,6 @@ Each of these was observed while the app was built in a sandbox with XP 8.1.4, R
   `+mapping.<name>.context.portal.apiBaseUrl.<app>\:<api>+`. Without it, the URL it returns does not exist on that host.
 - **`enonic dev` picked up the `build.gradle` changes** without a restart. The chapters still tell the reader to
   restart it, as the Site Framework tutorial does, because that is safe either way.
-- **A login session survives rebuilds and redeploys of the app.** A session cookie is tied to the hostname it was
-  issued on, so a login on `api.example.com` is not sent to `localhost`.
 - **`req.getHeader()` ignores case.**
 - **App configuration is read from `<app-name>.cfg`** in the sandbox's `home/config/` folder and is available as
   `app.config`. XP restarts the app when the file changes. A vhost's `context.<key>` values are attributes of the
@@ -117,6 +107,25 @@ Each of these was observed while the app was built in a sandbox with XP 8.1.4, R
 - **`apiUrl()` called from `webapp.ts` returns the contextual URL**, `+/webapp/<app>/_/<app>:<api>+`.
 - **XP answers `OPTIONS` itself** with an `Allow` header when the function has no `OPTIONS` or `all` export, and adds no
   CORS headers.
+
+## Authentication is left out
+
+The tutorial had an access control chapter, which was removed in December 2026 because XP 8.1.4 has no simple way for
+a client such as `curl` to authenticate against the web endpoint. Authentication is meant to return as a chapter or a
+tutorial of its own once XP 8.2 is out. What was observed on 8.1.4, for whoever picks that up:
+
+- A request refused by `allow` gets a JSON 401. A 401 or 403 returned by the function for an anonymous request is
+  replaced by the HTML login page of the vhost's default ID provider, and headers set by filters are dropped. Without
+  vhosts enabled, that is every request to `localhost`. A vhost with `idProvider.system = enabled` leaves the response
+  alone.
+- Basic auth is only accepted on the management endpoint, not on the web endpoint.
+- A service account token (`Authorization: Bearer`, an RS256 JWT with `kid`, `sub`, `iat` and `exp`) is accepted on the
+  web endpoint where the system ID provider is the default, and ignored where it is only `enabled`. A token is valid
+  for 30 seconds by default, so a client signs one per request.
+- Posting `{"action":"login","user":"…","password":"…"}` to `+/_/idprovider/system+` gives a session cookie. This request
+  is not documented and must not be used in the tutorial.
+- The master branch of the standard ID provider app accepts Basic auth on the web endpoint. This was read in the
+  source, not run.
 
 ## Build and verification
 

@@ -1,6 +1,5 @@
 import type { Request, Response } from '@enonic-types/core';
 import newRouter from '/lib/router';
-import { getUser } from '/lib/xp/auth';
 import { create, get, list, remove, update } from '/lib/notes';
 
 interface NoteInput {
@@ -60,16 +59,6 @@ router.filter((req, next) => {
   return res;
 });
 // end::cors[]
-
-// tag::access[]
-router.filter((req, next) => {
-  const readOnly = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
-  if (!readOnly && !getUser()) {
-    return error(401, 'Log in to change notes');
-  }
-  return next(req);
-});
-// end::access[]
 
 router.get('/?', (req) => {
   let notes = list();
