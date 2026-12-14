@@ -569,7 +569,7 @@ INFO  com.example.tutorial.rest - (/apis/notes/notes.js) GET /api/com.example.tu
 </div>
 </div>
 <div class="paragraph">
-<p>For an <code>OPTIONS</code> request, the filter answers <code>204</code> itself, without calling <code>next</code>. For every other request, it adds the headers to whatever the route returns. <code>*</code> allows any origin. A later chapter makes the allowed origin configurable.</p>
+<p>For an <code>OPTIONS</code> request, the filter answers <code>204</code> itself, without calling <code>next</code>. For every other request, it adds the headers to whatever the route returns. <code>*</code> allows any origin. The next chapter makes the allowed origin configurable.</p>
 </div>
 </li>
 <li>
@@ -850,17 +850,17 @@ export function all(req: Request): Response {
 <h2 id="summary"><a class="link" href="#summary">Summary</a></h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>You&#8217;ve added logging and cross-origin headers with router filters, without touching the logic of the individual routes, and made notes cacheable with an ETag. The API is still only reachable on a URL that reveals how XP is organized on the inside.</p>
+<p>You&#8217;ve added logging and cross-origin headers with router filters, without touching the logic of the individual routes, and made notes cacheable with an ETag. The allowed origin is still hard-coded to <code>*</code>.</p>
 </div>
 <div class="paragraph">
-<p>Next, you&#8217;ll <a href="vhosts.ahtml">give the API a public URL</a> with a vhost.</p>
+<p>Next, you&#8217;ll <a href="configuration.ahtml">make the API configurable</a> per deployment.</p>
 </div>
 </div>
 </div>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 22:25:01 UTC
+Last updated 2026-12-14 22:38:04 UTC
 </div>
 </div>
 </body>

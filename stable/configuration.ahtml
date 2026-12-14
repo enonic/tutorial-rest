@@ -446,11 +446,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#app_configuration">App configuration</a>
 <ul class="sectlevel2">
 <li><a href="#task_read_the_origin_from_the_app_configuration">Task: Read the origin from the app configuration</a></li>
-</ul>
-</li>
-<li><a href="#vhost_context">Vhost context</a>
-<ul class="sectlevel2">
-<li><a href="#task_override_the_origin_for_one_vhost">Task: Override the origin for one vhost</a></li>
+<li><a href="#task_configure_the_origin">Task: Configure the origin</a></li>
 </ul>
 </li>
 <li><a href="#the_complete_file">The complete file</a></li>
@@ -462,7 +458,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>In this chapter, you&#8217;ll move a setting out of the code, so it can differ between deployments: first for the app as a whole, then for a single vhost. This requires the notes API from <a href="filters.ahtml">Filters and headers</a> and the vhost from <a href="vhosts.ahtml">Exposing the API with a vhost</a>.</p>
+<p>In this chapter, you&#8217;ll move a setting out of the code and into the app&#8217;s configuration file, so it can differ between deployments. This requires the notes API from <a href="filters.ahtml">Filters and headers</a>.</p>
 </div>
 </div>
 </div>
@@ -473,46 +469,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p>Some values depend on where the app runs, not on what it does. The origin that may call the notes API from a browser is one of them: it&#8217;s a test site in one environment and the real site in another. Hard-coding such a value means building a different app for each environment.</p>
 </div>
 <div class="paragraph">
-<p>XP gives you two places to put settings outside the code:</p>
-</div>
-<table class="tableblock frame-all grid-all stretch">
-<colgroup>
-<col style="width: 20%;">
-<col style="width: 40%;">
-<col style="width: 40%;">
-</colgroup>
-<thead>
-<tr>
-<th class="tableblock halign-left valign-top"></th>
-<th class="tableblock halign-left valign-top">App configuration</th>
-<th class="tableblock halign-left valign-top">Vhost context</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Where it&#8217;s set</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">A file named after the app, in the configuration folder of the XP instance</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">The vhost configuration file, on one mapping</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Applies to</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">The app, however it is called</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Requests that arrive through that vhost</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Read in code as</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>app.config</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Attributes on the current request, read with the Context library</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Typical use</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Defaults, credentials, and feature settings for an environment</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Differences between the hostnames the same app is served on</p></td>
-</tr>
-</tbody>
-</table>
-<div class="paragraph">
-<p>Like the vhosts themselves, both are set per XP instance by whoever deploys the app. Your job as a developer is to decide which settings exist, read them, and provide a sensible default when they aren&#8217;t set.</p>
+<p>Such settings are set per XP instance, by whoever deploys and operates it. Your job as a developer is to decide which settings exist, read them, and provide a sensible default when they aren&#8217;t set.</p>
 </div>
 </div>
 </div>
@@ -520,7 +477,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <h2 id="app_configuration"><a class="link" href="#app_configuration">App configuration</a></h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>XP reads a configuration file for each app, if there is one. The file is named after the app and placed in the same folder as the vhost configuration. Its settings are available in the global <code>app.config</code> object, where every value is a string.</p>
+<p>XP reads a configuration file for each app, if there is one. The file is named after the app and placed in the configuration folder of the XP instance. Its settings are available in the global <code>app.config</code> object, where every value is a string.</p>
 </div>
 <div class="sect2">
 <h3 id="task_read_the_origin_from_the_app_configuration"><a class="link" href="#task_read_the_origin_from_the_app_configuration">Task: Read the origin from the app configuration</a></h3>
@@ -559,7 +516,41 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 </li>
 <li>
-<p><strong>Create the configuration file</strong> - In the sandbox&#8217;s configuration folder, <code>~/.enonic/sandboxes/tutorial_rest/home/config/</code>, create the file below with the following content:</p>
+<p><strong>Check the default</strong> - Wait for <code>BUILD SUCCESSFUL</code>, then run:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://localhost:8080/api/com.example.tutorial.rest:notes/1</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Nothing is configured yet, so the header has the default from the code:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-text" data-lang="text">Access-Control-Allow-Origin: *</code></pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="task_configure_the_origin"><a class="link" href="#task_configure_the_origin">Task: Configure the origin</a></h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>Find the sandbox configuration</strong> - Each sandbox keeps its configuration files in its home folder. For this sandbox, the folder is:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-text" data-lang="text">~/.enonic/sandboxes/tutorial_rest/home/config/</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>On Windows, <code>~</code> is your user folder, such as <code>C:\Users\&lt;name&gt;</code>.</p>
+</div>
+</li>
+<li>
+<p><strong>Create the configuration file</strong> - In that folder, create the file below with the following content:</p>
 <div class="listingblock">
 <div class="title">com.example.tutorial.rest.cfg</div>
 <div class="content">
@@ -582,7 +573,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p><strong>Check the header</strong> - Run:</p>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://api.example.com:8080/notes/1</code></pre>
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://localhost:8080/api/com.example.tutorial.rest:notes/1</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -592,124 +583,6 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div class="content">
 <pre class="highlight"><code class="language-text" data-lang="text">Access-Control-Allow-Origin: https://app.example.com</code></pre>
 </div>
-</div>
-</li>
-</ol>
-</div>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="vhost_context"><a class="link" href="#vhost_context">Vhost context</a></h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>The app configuration applies to the app everywhere. Sometimes a setting should depend on how the request came in. The same notes API might be served on one hostname for a public website and on another for an internal tool, each with its own allowed origin.</p>
-</div>
-<div class="paragraph">
-<p>A vhost mapping can carry values of its own, as <code>context</code> properties. XP adds them to the <em>context</em> of every request that arrives through that vhost. The context holds what is true for the current request, such as the user it runs as, and code reads it with the Context library.</p>
-</div>
-<div class="sect2">
-<h3 id="task_override_the_origin_for_one_vhost"><a class="link" href="#task_override_the_origin_for_one_vhost">Task: Override the origin for one vhost</a></h3>
-<div class="olist arabic">
-<ol class="arabic">
-<li>
-<p><strong>Stop dev mode</strong> - Press <span class="keyseq"><kbd>Ctrl</kbd>+<kbd>C</kbd></span> in the terminal where <code>enonic dev</code> is running.</p>
-</li>
-<li>
-<p><strong>Include the Context library</strong> - In <code>build.gradle</code>, remove the <code>//</code> in front of this line:</p>
-<div class="listingblock">
-<div class="title">build.gradle</div>
-<div class="content">
-<pre class="highlight"><code class="language-groovy" data-lang="groovy">  include xplibs.context</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>The Context library is part of XP, and its type definitions are already installed.</p>
-</div>
-</li>
-<li>
-<p><strong>Start dev mode again</strong> - Run <code>enonic dev</code> and wait for <code>BUILD SUCCESSFUL</code>.</p>
-</li>
-<li>
-<p><strong>Import the function</strong> - Add this import to the API implementation, below the import from the Router library:</p>
-<div class="listingblock">
-<div class="title">src/main/resources/apis/notes/notes.ts</div>
-<div class="content">
-<pre class="highlight"><code class="language-typescript" data-lang="typescript">import { get as getContext } from '/lib/xp/context';</code></pre>
-</div>
-</div>
-</li>
-<li>
-<p><strong>Let the vhost override the app configuration</strong> - Replace the <code>allowedOrigin</code> function with the following:</p>
-<div class="listingblock">
-<div class="title">src/main/resources/apis/notes/notes.ts</div>
-<div class="content">
-<pre class="highlight"><code class="language-typescript" data-lang="typescript">function allowedOrigin(): string {
-  const attributes = getContext().attributes || {};
-  const fromVhost = attributes['notes.cors.origin'];
-  return typeof fromVhost === 'string' ? fromVhost : app.config['cors.origin'] || '*';
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>The function looks for the setting in three places, from the most specific to the least: the vhost, the app configuration, and the default in the code. The library&#8217;s <code>get</code> function is imported under the name <code>getContext</code>, because the file already imports a <code>get</code> from the notes module.</p>
-</div>
-</li>
-<li>
-<p><strong>Set the value on the vhost</strong> - In the sandbox&#8217;s vhost configuration file, add this line to the <code>api</code> mapping, below its <code>target</code>:</p>
-<div class="listingblock">
-<div class="title">com.enonic.xp.web.vhost.cfg</div>
-<div class="content">
-<pre class="highlight"><code class="language-properties" data-lang="properties">mapping.api.context.notes.cors.origin = https://notes.example.com</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Everything after <code>context.</code> is the name of the attribute. The name is your choice. Starting it with the name of the API keeps it apart from attributes that XP or other apps use.</p>
-</div>
-<div class="paragraph">
-<p>The complete file now looks like this:</p>
-</div>
-<div class="listingblock">
-<div class="title">com.enonic.xp.web.vhost.cfg</div>
-<div class="content">
-<pre class="highlight"><code class="language-properties" data-lang="properties">enabled = true
-
-mapping.api.host = api.example.com
-mapping.api.source = /notes
-mapping.api.target = /api/com.example.tutorial.rest:notes
-mapping.api.context.notes.cors.origin = https://notes.example.com
-
-mapping.localhost.host = localhost
-mapping.localhost.source = /
-mapping.localhost.target = /
-mapping.localhost.idProvider.system = default</code></pre>
-</div>
-</div>
-</li>
-<li>
-<p><strong>Compare the two hostnames</strong> - Call the API through the vhost, and then on <code>localhost</code>:</p>
-<div class="listingblock">
-<div class="content">
-<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://api.example.com:8080/notes/1</code></pre>
-</div>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlight"><code class="language-text" data-lang="text">Access-Control-Allow-Origin: https://notes.example.com</code></pre>
-</div>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://localhost:8080/api/com.example.tutorial.rest:notes/1</code></pre>
-</div>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlight"><code class="language-text" data-lang="text">Access-Control-Allow-Origin: https://app.example.com</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>The request through <code>api.example.com</code> gets the value from its vhost. The request through <code>localhost</code>, whose mapping has no such attribute, gets the value from the app configuration.</p>
 </div>
 </li>
 </ol>
@@ -740,7 +613,6 @@ Document the settings your app reads, with their names and defaults. The people 
 <div class="content">
 <pre class="highlight"><code class="language-typescript" data-lang="typescript">import type { Request, Response } from '@enonic-types/core';
 import newRouter from '/lib/router';
-import { get as getContext } from '/lib/xp/context';
 import { create, get, list, remove, update } from '/lib/notes';
 
 interface NoteInput {
@@ -778,9 +650,7 @@ function parseNote(req: Request): NoteInput | string {
 }
 
 function allowedOrigin(): string {
-  const attributes = getContext().attributes || {};
-  const fromVhost = attributes['notes.cors.origin'];
-  return typeof fromVhost === 'string' ? fromVhost : app.config['cors.origin'] || '*';
+  return app.config['cors.origin'] || '*';
 }
 
 const router = newRouter();
@@ -872,17 +742,17 @@ export function all(req: Request): Response {
 <h2 id="summary"><a class="link" href="#summary">Summary</a></h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>You&#8217;ve moved the allowed origin out of the code, set it for the whole app in the app configuration, and overridden it for requests that arrive through one vhost. The API is still only mounted on the <code>/api</code> service.</p>
+<p>You&#8217;ve moved the allowed origin out of the code and into the app configuration, with a default for when it isn&#8217;t set. The API is still only available in one place, on a URL that reveals how XP is organized on the inside.</p>
 </div>
 <div class="paragraph">
-<p>Next, you&#8217;ll <a href="mounting.ahtml">mount the API</a> on other XP web services.</p>
+<p>Next, you&#8217;ll <a href="mounting.ahtml">mount the API in a second place and give it a public URL</a>.</p>
 </div>
 </div>
 </div>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 22:25:01 UTC
+Last updated 2026-12-14 22:38:04 UTC
 </div>
 </div>
 </body>

@@ -499,13 +499,10 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p>Add logging, cross-origin headers, and caching with <a href="filters.ahtml">filters</a></p>
 </li>
 <li>
-<p>Expose the API on a public URL with a <a href="vhosts.ahtml">vhost</a></p>
-</li>
-<li>
 <p>Adapt the API to each deployment with <a href="configuration.ahtml">configuration</a></p>
 </li>
 <li>
-<p><a href="mounting.ahtml">Mount</a> the same API on different XP web services, and plan for new versions</p>
+<p><a href="mounting.ahtml">Mount</a> the API in more than one place, and give it a public URL with a vhost</p>
 </li>
 </ul>
 </div>
@@ -605,7 +602,7 @@ Throughout this tutorial, "XP" refers to "Enonic XP", the platform behind Enonic
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 22:25:01 UTC
+Last updated 2026-12-14 22:38:04 UTC
 </div>
 </div>
 </body>

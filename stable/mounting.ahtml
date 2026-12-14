@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="generator" content="Asciidoctor 2.0.26">
 <meta name="application-name" content="rest">
-<title>Mounting the API</title>
+<title>Mounting and exposing the API</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:300,300italic,400,400italic,600,600italic%7CNoto+Serif:400,400italic,700,700italic%7CDroid+Sans+Mono:400,700">
 <style>
 /*! Asciidoctor default stylesheet | MIT License | https://asciidoctor.org */
@@ -438,7 +438,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </head>
 <body class="article toc2 toc-right">
 <div id="header">
-<h1>Mounting the API</h1>
+<h1>Mounting and exposing the API</h1>
 <div id="toc" class="toc2">
 <div id="toctitle">Table of Contents</div>
 <ul class="sectlevel1">
@@ -450,9 +450,20 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#linking_to_an_api">Linking to an API</a>
 <ul class="sectlevel2">
 <li><a href="#task_generate_the_api_url">Task: Generate the API URL</a></li>
+</ul>
+</li>
+<li><a href="#vhosts">Vhosts</a>
+<ul class="sectlevel2">
+<li><a href="#task_map_a_hostname_to_the_api">Task: Map a hostname to the API</a></li>
 <li><a href="#api_urls_behind_a_vhost">API URLs behind a vhost</a></li>
 </ul>
 </li>
+<li><a href="#settings_per_vhost">Settings per vhost</a>
+<ul class="sectlevel2">
+<li><a href="#task_override_the_origin_for_one_vhost">Task: Override the origin for one vhost</a></li>
+</ul>
+</li>
+<li><a href="#the_complete_file">The complete file</a></li>
 <li><a href="#versions">Adding a new version</a></li>
 <li><a href="#summary">Summary</a></li>
 <li><a href="#where_to_go_next">Where to go next</a></li>
@@ -463,7 +474,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>In this final chapter, you&#8217;ll make the same API available in a second place in XP, link to it from code without hard-coding its URL, and see how a new version of an API is added. This requires the notes API from <a href="configuration.ahtml">Configuring the API</a>.</p>
+<p>In this final chapter, you&#8217;ll make the same API available in a second place in XP, link to it from code without hard-coding its URL, and give it a public URL with a vhost. This requires the notes API from <a href="configuration.ahtml">Configuring the API</a>.</p>
 </div>
 </div>
 </div>
@@ -537,7 +548,7 @@ apis:
 </div>
 </li>
 <li>
-<p><strong>Call the API on its second URL</strong> - The webapp isn&#8217;t mapped on <code>api.example.com</code>, so use <code>localhost</code>:</p>
+<p><strong>Call the API on its second URL</strong> - Run:</p>
 <div class="listingblock">
 <div class="content">
 <pre class="highlight"><code class="language-shell" data-lang="shell">curl http://localhost:8080/webapp/com.example.tutorial.rest/_/com.example.tutorial.rest:notes/1</code></pre>
@@ -630,6 +641,212 @@ export function GET(): Response {
 </ol>
 </div>
 </div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="vhosts"><a class="link" href="#vhosts">Vhosts</a></h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The URLs you&#8217;ve used so far, such as <code>/api/com.example.tutorial.rest:notes</code>, are how XP addresses the API internally. They are long, and they reveal the name of the app. A <em>vhost</em> (virtual host) maps a hostname and a path on the outside to a path inside XP. With a vhost, clients can call <code>api.example.com/notes</code> instead.</p>
+</div>
+<div class="paragraph">
+<p>Mounting and vhosts answer the same question from two sides. Mounting is your decision as a developer: where in XP the app makes the API available. A vhost is a decision for each XP instance, made by whoever deploys and operates it: which public URL leads there. The same app is typically exposed in different ways in development, test, and production.</p>
+</div>
+<div class="paragraph">
+<p>As a developer you still need to understand vhosts, because the vhost a request arrives through decides things your code depends on:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>The public URL of the API, and with that the links the API should return</p>
+</li>
+<li>
+<p>Any settings that apply to that hostname only</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>That is why this tutorial sets up a vhost in your sandbox: you can see both effects for yourself.</p>
+</div>
+<div class="paragraph">
+<p>A vhost mapping has a name of your choice and these main properties:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>host</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The hostname the mapping applies to</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>source</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The start of the path in the incoming request</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>target</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The path inside XP that <code>source</code> is replaced with</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>idProvider</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The ID providers that are available for login on that hostname</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>context</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Values of your own that apply to requests through the mapping</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The <a href="https://developer.enonic.com/docs/platform/stable/config/vhosts">vhost reference</a> describes the rest.</p>
+</div>
+<div class="sect2">
+<h3 id="task_map_a_hostname_to_the_api"><a class="link" href="#task_map_a_hostname_to_the_api">Task: Map a hostname to the API</a></h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>Configure the vhosts</strong> - In the sandbox&#8217;s configuration folder, where you created the app configuration file, replace the content of the vhost configuration file with the following:</p>
+<div class="listingblock">
+<div class="title">com.enonic.xp.web.vhost.cfg</div>
+<div class="content">
+<pre class="highlight"><code class="language-properties" data-lang="properties">enabled = true
+
+mapping.api.host = api.example.com
+mapping.api.source = /notes
+mapping.api.target = /api/com.example.tutorial.rest:notes
+
+mapping.localhost.host = localhost
+mapping.localhost.source = /
+mapping.localhost.target = /
+mapping.localhost.idProvider.system = default</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The <code>api</code> mapping sends requests for <code>api.example.com/notes</code> to the notes API on the <code>/api</code> service. The <code>localhost</code> mapping keeps everything else in XP available on <code>localhost</code>, as before. Its <code>idProvider</code> line keeps the login to the admin console working.</p>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+As soon as vhosts are enabled, XP only answers requests that match a mapping. Without the <code>localhost</code> mapping, you would lose access to the admin console and to everything else on <code>localhost</code>.
+</td>
+</tr>
+</table>
+</div>
+</li>
+<li>
+<p><strong>Verify that the configuration is loaded</strong> - XP picks up the change within a few seconds, without a restart. The sandbox log prints:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-text" data-lang="text">Virtual host is enabled and mappings updated.</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong>Point the hostname at your machine</strong> - The hostname <code>api.example.com</code> doesn&#8217;t lead to your machine. For testing, add this line to the hosts file of your operating system, which requires administrator rights:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-text" data-lang="text">127.0.0.1 api.example.com</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The file is <code>/etc/hosts</code> on macOS and Linux, and <code>C:\Windows\System32\drivers\etc\hosts</code> on Windows.</p>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+If you&#8217;d rather not change the hosts file, add <code>--resolve api.example.com:8080:127.0.0.1</code> to every <code>curl</code> command that uses the hostname. It tells <code>curl</code> where to find the host for that one request.
+</td>
+</tr>
+</table>
+</div>
+</li>
+<li>
+<p><strong>Call the API on its public URL</strong> - Run:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl http://api.example.com:8080/notes/2</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-json" data-lang="json">{"id":"2","title":"Groceries","content":"Milk, bread and coffee.","createdAt":"2026-12-14T14:38:33.273Z","updatedAt":"2026-12-14T14:38:33.273Z"}</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong>Create a note</strong> - Run:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i -X POST http://api.example.com:8080/notes \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Call mom","content":"Sunday at six"}'</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-text" data-lang="text">HTTP/1.1 201 Created
+Content-Type: application/json
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Origin: https://app.example.com
+Location: /notes/3
+Content-Length: 133
+
+{"id":"3","title":"Call mom","content":"Sunday at six","createdAt":"2026-12-14T14:38:41.568Z","updatedAt":"2026-12-14T14:38:41.568Z"}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The <code>Location</code> header is <code>/notes/3</code>. Behind a vhost, <code>req.path</code> holds the public path, not the internal one, so the links the API returns match the URL the client used.</p>
+</div>
+</li>
+<li>
+<p><strong>Request something outside the mapping</strong> - Run:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://api.example.com:8080/admin</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-text" data-lang="text">HTTP/1.1 404 Not Found
+Content-Length: 0</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Only the notes API is exposed on <code>api.example.com</code>. The admin console, the webapp, and the other APIs are still available on <code>localhost</code>.</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+In a real deployment, the hostname is a domain you own, a load balancer or proxy in front of XP handles HTTPS, and the vhost configuration is part of the environment rather than something you edit by hand.
+</td>
+</tr>
+</table>
+</div>
+</div>
 <div class="sect2">
 <h3 id="api_urls_behind_a_vhost"><a class="link" href="#api_urls_behind_a_vhost">API URLs behind a vhost</a></h3>
 <div class="paragraph">
@@ -645,7 +862,303 @@ export function GET(): Response {
 <p>The colon in the API name is escaped with a backslash, because the file is a properties file. The value can also be a full URL, when the API is served from another hostname than the page that links to it.</p>
 </div>
 <div class="paragraph">
-<p>This is another vhost context value, like the one you added in the previous chapter, but one that XP reads itself. There is no need to add it to your sandbox: the notes API builds its <code>Location</code> header from the request path, and nothing behind the <code>api</code> mapping calls <code>apiUrl()</code>. It matters when a site or a webapp on one hostname links to an API that is exposed on another.</p>
+<p>There is no need to add this line to your sandbox: the notes API builds its <code>Location</code> header from the request path, and nothing behind the <code>api</code> mapping calls <code>apiUrl()</code>. It matters when a site or a webapp on one hostname links to an API that is exposed on another.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="settings_per_vhost"><a class="link" href="#settings_per_vhost">Settings per vhost</a></h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The line above is a <code>context</code> property: a value that a vhost mapping carries, and that XP adds to the <em>context</em> of every request that arrives through it. The context holds what is true for the current request, and code reads it with the Context library. You can use it for settings of your own.</p>
+</div>
+<div class="paragraph">
+<p>That gives a deployment two places to put a setting:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 40%;">
+<col style="width: 40%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top">App configuration</th>
+<th class="tableblock halign-left valign-top">Vhost context</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Where it&#8217;s set</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The app&#8217;s configuration file</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The vhost configuration file, on one mapping</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Applies to</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The app, however it is called</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Requests that arrive through that vhost</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Read in code as</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>app.config</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Attributes on the current request, read with the Context library</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Typical use</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Defaults, credentials, and feature settings for an environment</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Differences between the hostnames the same app is served on</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The same notes API might be served on one hostname for a public website and on another for an internal tool, each with its own allowed origin.</p>
+</div>
+<div class="sect2">
+<h3 id="task_override_the_origin_for_one_vhost"><a class="link" href="#task_override_the_origin_for_one_vhost">Task: Override the origin for one vhost</a></h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>Stop dev mode</strong> - Press <span class="keyseq"><kbd>Ctrl</kbd>+<kbd>C</kbd></span> in the terminal where <code>enonic dev</code> is running.</p>
+</li>
+<li>
+<p><strong>Include the Context library</strong> - In <code>build.gradle</code>, remove the <code>//</code> in front of this line:</p>
+<div class="listingblock">
+<div class="title">build.gradle</div>
+<div class="content">
+<pre class="highlight"><code class="language-groovy" data-lang="groovy">  include xplibs.context</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Like the Portal library, the Context library is part of XP, and its type definitions are already installed.</p>
+</div>
+</li>
+<li>
+<p><strong>Start dev mode again</strong> - Run <code>enonic dev</code> and wait for <code>BUILD SUCCESSFUL</code>.</p>
+</li>
+<li>
+<p><strong>Import the function</strong> - Add this import to the API implementation, below the import from the Router library:</p>
+<div class="listingblock">
+<div class="title">src/main/resources/apis/notes/notes.ts</div>
+<div class="content">
+<pre class="highlight"><code class="language-typescript" data-lang="typescript">import { get as getContext } from '/lib/xp/context';</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong>Let the vhost override the app configuration</strong> - Replace the <code>allowedOrigin</code> function with the following:</p>
+<div class="listingblock">
+<div class="title">src/main/resources/apis/notes/notes.ts</div>
+<div class="content">
+<pre class="highlight"><code class="language-typescript" data-lang="typescript">function allowedOrigin(): string {
+  const attributes = getContext().attributes || {};
+  const fromVhost = attributes['notes.cors.origin'];
+  return typeof fromVhost === 'string' ? fromVhost : app.config['cors.origin'] || '*';
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The function looks for the setting in three places, from the most specific to the least: the vhost, the app configuration, and the default in the code. The library&#8217;s <code>get</code> function is imported under the name <code>getContext</code>, because the file already imports a <code>get</code> from the notes module.</p>
+</div>
+</li>
+<li>
+<p><strong>Set the value on the vhost</strong> - In the sandbox&#8217;s vhost configuration file, add this line to the <code>api</code> mapping, below its <code>target</code>:</p>
+<div class="listingblock">
+<div class="title">com.enonic.xp.web.vhost.cfg</div>
+<div class="content">
+<pre class="highlight"><code class="language-properties" data-lang="properties">mapping.api.context.notes.cors.origin = https://notes.example.com</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Everything after <code>context.</code> is the name of the attribute. The name is your choice. Starting it with the name of the API keeps it apart from attributes that XP or other apps use.</p>
+</div>
+<div class="paragraph">
+<p>The complete file now looks like this:</p>
+</div>
+<div class="listingblock">
+<div class="title">com.enonic.xp.web.vhost.cfg</div>
+<div class="content">
+<pre class="highlight"><code class="language-properties" data-lang="properties">enabled = true
+
+mapping.api.host = api.example.com
+mapping.api.source = /notes
+mapping.api.target = /api/com.example.tutorial.rest:notes
+mapping.api.context.notes.cors.origin = https://notes.example.com
+
+mapping.localhost.host = localhost
+mapping.localhost.source = /
+mapping.localhost.target = /
+mapping.localhost.idProvider.system = default</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong>Compare the two hostnames</strong> - Call the API through the vhost, and then on <code>localhost</code>:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://api.example.com:8080/notes/1</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-text" data-lang="text">Access-Control-Allow-Origin: https://notes.example.com</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-shell" data-lang="shell">curl -i http://localhost:8080/api/com.example.tutorial.rest:notes/1</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-text" data-lang="text">Access-Control-Allow-Origin: https://app.example.com</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The request through <code>api.example.com</code> gets the value from its vhost. The request through <code>localhost</code>, whose mapping has no such attribute, gets the value from the app configuration.</p>
+</div>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="the_complete_file"><a class="link" href="#the_complete_file">The complete file</a></h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>After this chapter, the API implementation looks like this:</p>
+</div>
+<div class="listingblock">
+<div class="title">src/main/resources/apis/notes/notes.ts</div>
+<div class="content">
+<pre class="highlight"><code class="language-typescript" data-lang="typescript">import type { Request, Response } from '@enonic-types/core';
+import newRouter from '/lib/router';
+import { get as getContext } from '/lib/xp/context';
+import { create, get, list, remove, update } from '/lib/notes';
+
+interface NoteInput {
+  title: string;
+  content: string;
+}
+
+function json(status: number, body: unknown, headers?: Record&lt;string, string&gt;): Response {
+  return {
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+    headers
+  };
+}
+
+function error(status: number, message: string): Response {
+  return json(status, { error: { status, message } });
+}
+
+function parseNote(req: Request): NoteInput | string {
+  let input: Partial&lt;NoteInput&gt;;
+  try {
+    input = JSON.parse(req.body as string);
+  } catch {
+    return 'The request body must be valid JSON';
+  }
+  if (!input || typeof input.title !== 'string' || input.title.trim() === '') {
+    return 'The "title" field is required';
+  }
+  return {
+    title: input.title.trim(),
+    content: typeof input.content === 'string' ? input.content : ''
+  };
+}
+
+function allowedOrigin(): string {
+  const attributes = getContext().attributes || {};
+  const fromVhost = attributes['notes.cors.origin'];
+  return typeof fromVhost === 'string' ? fromVhost : app.config['cors.origin'] || '*';
+}
+
+const router = newRouter();
+
+router.filter((req, next) =&gt; {
+  const start = Date.now();
+  const res = next(req);
+  log.info(`${req.method} ${req.path} -&gt; ${res.status || 200} (${Date.now() - start} ms)`);
+  return res;
+});
+
+router.filter((req, next) =&gt; {
+  const res = req.method === 'OPTIONS' ? { status: 204 } : next(req);
+  res.headers = {
+    ...res.headers,
+    'Access-Control-Allow-Origin': allowedOrigin(),
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type'
+  };
+  return res;
+});
+
+router.get('/?', (req) =&gt; {
+  let notes = list();
+
+  const q = req.params.q;
+  if (typeof q === 'string') {
+    const term = q.toLowerCase();
+    notes = notes.filter((note) =&gt; note.title.toLowerCase().indexOf(term) !== -1);
+  }
+
+  const limit = req.params.limit;
+  if (limit !== undefined) {
+    const max = Number(limit);
+    if (typeof limit !== 'string' || !(max &gt;= 1) || Math.floor(max) !== max) {
+      return error(400, 'The "limit" parameter must be a positive whole number');
+    }
+    notes = notes.slice(0, max);
+  }
+
+  return json(200, { notes });
+});
+
+router.post('/?', (req) =&gt; {
+  const input = parseNote(req);
+  if (typeof input === 'string') {
+    return error(400, input);
+  }
+  const note = create(input.title, input.content);
+  return json(201, note, { Location: `${req.path}/${note.id}` });
+});
+
+router.get('/{id}', (req) =&gt; {
+  const note = get(req.pathParams.id as string);
+  if (!note) {
+    return error(404, 'Note not found');
+  }
+  const headers = {
+    'Cache-Control': 'private, max-age=0, must-revalidate',
+    ETag: `"${note.id}-${Date.parse(note.updatedAt)}"`
+  };
+  if (req.getHeader('If-None-Match') === headers.ETag) {
+    return { status: 304, headers };
+  }
+  return json(200, note, headers);
+});
+
+router.put('/{id}', (req) =&gt; {
+  const input = parseNote(req);
+  if (typeof input === 'string') {
+    return error(400, input);
+  }
+  const note = update(req.pathParams.id as string, input.title, input.content);
+  return note ? json(200, note) : error(404, 'Note not found');
+});
+
+router.delete('/{id}', (req) =&gt; {
+  return remove(req.pathParams.id as string) ? { status: 204 } : error(404, 'Note not found');
+});
+
+export function all(req: Request): Response {
+  return router.dispatch(req);
+}</code></pre>
 </div>
 </div>
 </div>
@@ -723,7 +1236,7 @@ export function GET(): Response {
 <h2 id="summary"><a class="link" href="#summary">Summary</a></h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>You did it! 🎉 You&#8217;ve built a REST API on Enonic XP that routes requests, validates input, answers on a public URL, adapts to its deployment, and can be mounted wherever it&#8217;s needed.</p>
+<p>You did it! 🎉 You&#8217;ve built a REST API on Enonic XP that routes requests, validates input, adapts to its deployment, can be mounted wherever it&#8217;s needed, and answers on a public URL.</p>
 </div>
 </div>
 </div>
@@ -754,7 +1267,7 @@ export function GET(): Response {
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-14 22:25:01 UTC
+Last updated 2026-12-14 22:38:04 UTC
 </div>
 </div>
 </body>
