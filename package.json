@@ -20,7 +20,7 @@
     "@enonic-types/lib-portal": "^8.1.4",
     "@enonic-types/lib-project": "^8.0.2",
     "@enonic-types/lib-repo": "^8.1.4",
-    "@enonic-types/lib-router": "^4.0.1",
+    "@enonic-types/lib-router": "^4.1.0",
     "@enonic-types/lib-scheduler": "^8.1.4",
     "@enonic-types/lib-schema": "^8.0.2",
     "@enonic-types/lib-sse": "^8.0.2",
