@@ -23,7 +23,7 @@
     "@enonic-types/lib-router": "^4.1.0",
     "@enonic-types/lib-scheduler": "^8.1.4",
     "@enonic-types/lib-schema": "^8.0.2",
-    "@enonic-types/lib-sse": "^8.0.2",
+    "@enonic-types/lib-sse": "^8.1.4",
     "@enonic-types/lib-task": "^8.1.4",
     "@enonic-types/lib-value": "^8.0.2",
     "@enonic-types/lib-vhost": "^8.1.4",
